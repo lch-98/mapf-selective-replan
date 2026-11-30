@@ -16,6 +16,10 @@ source install/setup.bash
 | `mapf_ros_msgs` | `ActionCommand`, `ActionStatus` | 7-2 |
 | `mapf_ros` | `cell_follower`(돌고-가기 노드), `mapf_executive`(저장된 계획 → 계획 검사 → ADG 실행·기록, 장애물 발견·재계획) | 7-2~7-5 |
 
+`mapf_gazebo` 안의 파이썬 파일은 용도별 폴더에 있다(2026-11-30): 공용(`grid`·`scenario_io`·`core`·`spawn`·`rviz_config`), `scenario_tools/`(지도·시나리오 만들기),
+`checks/`(7-0·7-1 점검), `runs/`(Gazebo 실행), `analysis/`(결과 분석). **명령은 모두 `ros2 run mapf_gazebo <이름>` 그대로**(이름은 `setup.py`에 등록).
+`python3 -m`으로 부를 때만 폴더를 붙인다(예: `python3 -m mapf_gazebo.scenario_tools.add_obstacle`).
+
 ## 7-0 환경 점검
 
 ```

@@ -375,6 +375,18 @@ mapf-selective-replan/
 └─ docs/31_…
 ```
 
+**`mapf_gazebo` 파이썬 폴더 정리(2026-11-30, 사용자 요청)** — 명령(`ros2 run mapf_gazebo <이름>`)은 그대로, 파일만 용도별 하위 폴더로 옮김:
+
+| 폴더 | 파일 |
+|---|---|
+| `mapf_gazebo/`(공용) | `grid.py`(칸↔미터, 한 곳에서만), `scenario_io.py`(시나리오 읽기), `core.py`(mapf_py 불러오기), `spawn.py`(로봇 생성), `rviz_config.py` |
+| `scenario_tools/` | `make_scenario`, `add_obstacle`, `grid_to_world`, `draw_scenario` — 지도·시나리오 만들기 |
+| `checks/` | `check_7_0`, `check_7_1` — 환경 점검 |
+| `runs/` | `run_7_2`, `run_7_3`(= `run_7_4`), `run_batch` — Gazebo 실행 |
+| `analysis/` | `summarize_runs`, `same_input_compare`, `check_replan_input`, `plot_run` — 결과 분석 |
+
+`python3 -m mapf_gazebo.<이름>`으로 부르던 것은 `python3 -m mapf_gazebo.<폴더>.<이름>`이 된다(`ros2 run`을 쓰면 상관없음).
+
 빌드: `cd ros2 && colcon build` (Ubuntu 전용. 최상위 CMakeLists.txt는 `ros2/`를 모르므로 Windows 빌드에 영향 없음.)
 
 | 토픽/서비스 | 보내는 쪽 → 받는 쪽 | 내용 |
@@ -838,7 +850,7 @@ PP + 시공간 A\*는 처음 계획부터 실패할 수 있다(26.6: 좁은 통�
 | `mapf_exec/adg.hpp·cpp` | 동작 목록, 로봇 사이 약속, 지금 내줄 수 있는 동작, 변이 검사용 "약속 빼기" 스위치 |
 | `mapf_ros/mapf_executive` | 시나리오의 저장된 계획 → 계획 검사 (가) → ADG → 로봇별 `ActionCommand` → DONE 받으면 다음. 같은 시각마다 6대 자세 기록(`run.csv`), 접촉 센서, 칸 사용 순서(계획 vs 실제), 로봇별 끝 시각·약속 때문에 기다린 시간(`executive.json`) |
 | `mapf_gazebo/spawn.py` | 로봇 몸 상자에 **Gazebo 접촉 센서**(`/robot_i/bumper_states`). 몸 상자 바닥이 1 cm 떠 있어 바닥과는 안 닿는다 |
-| `mapf_gazebo/run_7_3` | 실행기 실행 → `analyze_run` → 기준 판정, `--drop-cross-edges`(변이 검사) |
+| `mapf_gazebo/run_7_3`(2026-11-30부터 `mapf_gazebo/runs/run_7_3.py`) | 실행기 실행 → `analyze_run` → 기준 판정, `--drop-cross-edges`(변이 검사) |
 | `scenario.launch.py` | `clock_hz`(기본 100), `estop_distance`(기본 0.25, 0은 변이 검사용) |
 | 시나리오 `corridor10_r6_s1_sv1-3` | 같은 배치에 작업 1~3스텝(작업 동작 시험용) |
 

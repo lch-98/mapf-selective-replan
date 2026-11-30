@@ -22,7 +22,7 @@ from launch_ros.actions import Node
 
 from mapf_gazebo import scenario_io
 from mapf_gazebo.grid import cell_center
-from mapf_gazebo.grid_to_world import world_xml
+from mapf_gazebo.scenario_tools.grid_to_world import world_xml
 from launch.actions import ExecuteProcess
 
 from mapf_gazebo.rviz_config import make_rviz

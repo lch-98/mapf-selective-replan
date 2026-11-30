@@ -906,3 +906,11 @@ A* 수정 후 32x32 벤치마크는 두 방법 모두 성공률이 거의 100%�
 - **31.23 해석 3**: 7-4 장면은 꼬리 사례(같은 입력에서 SOC는 우리가 작고 가장 늦은 한 대만 김). 2D도 SOC 중앙값 차이 0, 가끔(10~32%) 우리가 김(큰 지도 최대 +2.7%, 작은 지도 +11.6%).
   논문에서 다룰 방법 A(맞바꿈으로 정직하게 보고, 추천) / B(우회 길이 상한 스위치, 2D 다시) / C(둘 다 돌려 짧은 쪽, 비추천) — **사용자 결정 필요(32.6)**.
 - 다음: 해석 3 결정 → (B면 구현·2D 다시) → 시연 영상 → 8번(실제 로봇, 바닥 크기 필요).
+
+### mapf_gazebo 파이썬 폴더 정리 (2026-11-30)
+
+사용자 요청: 지도·시나리오 만드는 파일을 따로. → 용도별로 전체를 나눔: `scenario_tools/`(make_scenario·add_obstacle·grid_to_world·draw_scenario),
+`checks/`(check_7_0·7_1), `runs/`(run_7_2·7_3·run_batch), `analysis/`(summarize_runs·same_input_compare·check_replan_input·plot_run). 공용(grid·scenario_io·core·spawn·rviz_config)은 그대로.
+`setup.py`의 등록 이름은 그대로라 **`ros2 run` 명령은 바뀌지 않음**(31.10 표).
+- 확인: 깨끗이 다시 빌드, 명령 14개 실행, 파이썬 테스트 6개, 옮기기 전과 출력 같음(summarize_runs·same_input_compare·check_replan_input·grid_to_world·make_scenario),
+  launch 3개 읽기, Gazebo에서 7-1 점검(위치 0.0 cm, LiDAR 100%)·7-0 점검(2대 A~E) 통과, 7-6 설정 한 판(좁은 통로 s2, 우리 방법) 통과 + 재계획 입력 3D = 2D.

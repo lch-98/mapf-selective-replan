@@ -43,7 +43,7 @@ def world_xml(scenario, flip_y=True):
     gui = (f'<gui fullscreen="0"><camera name="user_camera"><pose>{wm / 2:.3f} {hm / 2:.3f} {cam_h:.2f} 0 1.5697 1.5708</pose>'
            f'<view_controller>orbit</view_controller></camera></gui>')
     return f'''<?xml version="1.0"?>
-<!-- mapf_gazebo/grid_to_world.py가 시나리오에서 만든 파일: "{scenario['name']}" — 손으로 고치지 말 것 -->
+<!-- mapf_gazebo/scenario_tools/grid_to_world.py가 시나리오에서 만든 파일: "{scenario['name']}" — 손으로 고치지 말 것 -->
 <sdf version="1.6">
   <world name="mapf_{scenario['name']}">
     {gui}

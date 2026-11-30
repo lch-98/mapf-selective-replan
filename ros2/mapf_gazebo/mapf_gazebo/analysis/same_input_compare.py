@@ -13,7 +13,7 @@ import json
 import os
 
 from mapf_gazebo.core import load_mapf_py
-from mapf_gazebo.check_replan_input import run
+from mapf_gazebo.analysis.check_replan_input import run
 
 
 def finish_steps(mp, d, paths):
