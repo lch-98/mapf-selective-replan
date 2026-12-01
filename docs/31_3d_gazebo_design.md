@@ -362,18 +362,31 @@ ADG가 "다음 동작 해도 됨" → 목표 = 다음 칸 중심
 
 ## 31.10 패키지·파일 구조와 토픽
 
+**실제로 만든 구조(2026-12-01 고침)** — 처음 설계 때 적은 예정 구조(메시지 5개, 노드 3개)가 그대로 남아 있던 것을 실제 코드에 맞춤.
+시나리오 하나를 따라가며 파일이 어떻게 이어지는지는 [33장](33_3d_walkthrough.md).
+
 ```
 mapf-selective-replan/
-├─ core/                     (그대로. 한 줄도 안 바꿈)
+├─ core/                     (그대로. 한 줄도 안 바꿈) — mapf_ros가 add_subdirectory로 그대로 링크(복사 없음)
 ├─ ros2/
-│  ├─ mapf_exec/             ROS 모르는 C++ 라이브러리 + gtest
-│  │                         (칸↔미터, ADG 만들기·진행, 번호 다시 붙이기, 충돌 검사)
-│  ├─ mapf_ros_msgs/         메시지: GridPath, PlanArray, ObstacleEvent, ActionCommand, ActionStatus
-│  ├─ mapf_ros/              C++ 노드: mapf_executive, cell_follower, obstacle_detector
-│  │                         (core/를 add_subdirectory로 그대로 링크 — 복사 없음)
-│  └─ mapf_gazebo/           월드 생성, launch, scenario_runner(파이썬), 결과 정리 스크립트
-└─ docs/31_…
+│  ├─ mapf_exec/             ROS 모르는 C++ 라이브러리 + gtest 59개
+│  │   ├─ include/mapf_exec/, src/   geometry(칸↔미터·몸 사각형), plan_check(계획 검사 (가)), follower_control(follow_step),
+│  │   │                             adg(순서 약속), retime(번호 다시 붙이기), lidar_detect(LiDAR 점 → 장애물 칸, 확정)
+│  │   ├─ tools/analyze_run.cpp      주행 기록 채점 프로그램
+│  │   └─ test/                      test_geometry·plan_check·follower_control·adg·retime·lidar_detect·analyze_run
+│  ├─ mapf_ros_msgs/msg/     메시지 2개: ActionCommand(MOVE·WAIT·CANCEL), ActionStatus(ACTIVE·DONE·HELD·ESTOP·CANCELED)
+│  ├─ mapf_ros/src/          C++ 노드 2개: mapf_executive(전체 1개), cell_follower(로봇마다)
+│  └─ mapf_gazebo/           파이썬: launch/(multi_tb3·scenario·replay), mapf_gazebo/(공용 + scenario_tools·checks·runs·analysis),
+│                            scenarios/(시나리오 JSON), worlds/empty_check.world(7-0), test/test_grid.py
+└─ docs/31_…, 32_…, 33_…
 ```
+
+처음 예정과 달라진 것과 이유:
+- **`obstacle_detector` 노드·`/mapf/obstacle`·`ObstacleEvent` 없음**: 발견은 실행기 안에서 한다(`mapf_exec::lidar_detect`를 부름, 31.25).
+  발견에 실행기만 아는 것이 필요해서다. 로봇이 가진 칸(`cell_in_use`), 스캔 시각의 모든 로봇 자세, 확정된 장애물이 그렇다. 계산은 라이브러리에 있어 gtest로 시험한다.
+- **`GridPath`·`PlanArray`·`/mapf/plan` 없음**: 계획은 시나리오 JSON(`initial_plan`)과 실행기 안에만 있다. 화면에는 `/mapf/markers`(남은 경로)로,
+  기록에는 `executive.json`·`replan_<n>.json`으로 남긴다.
+- **`scenario_runner` 없음**: `runs/run_7_3`(실행기 실행 + 채점)과 `runs/run_batch`(launch 띄우기·끄기)로 나눴다. 장애물 상자 생성은 실행기가 `/spawn_entity`로 한다.
 
 **`mapf_gazebo` 파이썬 폴더 정리(2026-11-30, 사용자 요청)** — 명령(`ros2 run mapf_gazebo <이름>`)은 그대로, 파일만 용도별 하위 폴더로 옮김:
 
@@ -389,17 +402,26 @@ mapf-selective-replan/
 
 빌드: `cd ros2 && colcon build` (Ubuntu 전용. 최상위 CMakeLists.txt는 `ros2/`를 모르므로 Windows 빌드에 영향 없음.)
 
+토픽(실제 코드 기준, 2026-12-01 고침):
+
 | 토픽/서비스 | 보내는 쪽 → 받는 쪽 | 내용 |
 |---|---|---|
-| `/robot_i/cmd_vel`, `/robot_i/odom`, `/robot_i/scan` | TurtleBot3 표준(네임스페이스만 붙임) | 속도 명령, 위치, LiDAR |
-| `/robot_i/mapf/action` | executive → follower | "이 동작 해도 됨"(동작 번호, 목표 칸 또는 작업 초) |
-| `/robot_i/mapf/status` | follower → executive | 동작 끝 / 장애물 때문에 보류 / 비상 정지 |
-| `/mapf/obstacle` | detector → executive | 확정된 장애물 칸, 등장·발견·확정 시각 |
-| `/mapf/plan` | executive → (기록, RViz) | 지금 계획 전체 |
-| `/spawn_entity` | scenario_runner → Gazebo | 로봇·상자 생성 |
+| `/robot_i/mapf/action` | executive → follower | `ActionCommand`: MOVE(출발·목표 칸 중심 m) / WAIT(초) / CANCEL(미리 보낸 동작 취소, 31.24) |
+| `/robot_i/mapf/status` | follower → executive | `ActionStatus`: ACTIVE / DONE(+도착 오차) / ESTOP / CANCELED. HELD는 메시지에만 있고 안 씀(보류는 실행기가 동작을 안 내주는 것으로 구현) |
+| `/robot_i/cmd_vel` | follower → Gazebo | 바퀴 명령 |
+| `/robot_i/odom` | Gazebo → follower, executive | 위치(Gazebo에서는 월드 좌표 정답, 31.18) |
+| `/robot_i/scan` | Gazebo → follower(비상 정지), executive(LiDAR 발견) | LiDAR 5 Hz |
+| `/robot_i/bumper_states` | Gazebo → executive | 몸 접촉(접촉 센서는 `spawn.py`가 모델에 붙임) |
+| `/spawn_entity`(서비스) | launch의 `spawn_entity.py` → Gazebo(로봇) / executive → Gazebo(장애물 상자) | 생성 |
+| `/mapf/markers` | executive → RViz | 선반·장애물·가진 칸·남은 경로·상태 |
+| `/clock` | Gazebo → 모두 | 시뮬레이터 시계 100 Hz(`use_sim_time`) |
 
-- 로봇 여러 대 생성은 `turtlebot3_gazebo`의 `multi_robot.launch.py`(설치됨)가 네임스페이스·TF 접두어를 붙이는 방법을 참고한다.
-- ROS 파라미터: `method: ours | full`(ours = CLAUDE.md의 우리 방법 옵션 전체), `detection: simulated | lidar`, `d_detect`, `T_wait`, `cell_size`, `dt_nom`.
+- 로봇 여러 대 생성은 `turtlebot3_gazebo`의 `multi_robot.launch.py`(설치됨)가 네임스페이스·TF 접두어를 붙이는 방법을 참고했다(`spawn.py`).
+- 실행기 ROS 파라미터: `scenario`, `out_dir`, `method: ours | full`(ours = CLAUDE.md의 우리 방법 옵션 전체), `detection: simulated | lidar`, `d_detect`, `t_wait`,
+  `pass_through`, `lidar_min_points`, `lidar_robot_filter_r`, `rate_hz`, `start_wait_s`, `total_timeout_s`, `debug_drop_cross_edges`(변이 검사용).
+  칸 크기(`cell_size`)·`dt_nom_s`는 파라미터가 아니라 시나리오 JSON에 있다.
+- follower 파라미터: `max_linear`, `max_angular`(시나리오 값), `linear_accel`, `angular_accel`, `estop_distance`, `estop_half_angle_deg`,
+  `estop_path_aware`·`estop_min_points`(launch `robust_estop`), `rate_hz`.
 
 ---
 
