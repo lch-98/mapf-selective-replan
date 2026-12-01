@@ -9,26 +9,17 @@
 RViz로 다시 보기(`ros2/`에서): 터미널 1 `ros2 launch mapf_gazebo replay.launch.py scenario:=corridor10_r6_s2_ob1`,
 터미널 2 `ros2 bag play results/7_6/base/corridor10_r6_s2_ob1_ours/bag`(스페이스 = 멈춤/계속).
 
+**그림**: [docs/pictures/33_3d_walkthrough/](pictures/33_3d_walkthrough/). 기록에서 숫자를 읽어 그리므로 `python3 docs/pictures/33_3d_walkthrough/make_figures.py`로 다시 만들 수 있다.
+
 **좌표 읽는 법(CLAUDE.md)**: 말은 "5행 6열"(행 먼저). 코드·JSON은 `[x, y]` = **[열, 행]**이라 거꾸로다. 이 장에서 JSON을 옮길 때는 모두 "행·열"로 바꿔 적는다.
 
 ---
 
 ## 33.0 한 장 요약
 
-```
-[A 준비: 한 번만]  make_scenario ──(코어 plan())──▶ 시나리오 JSON(지도, 로봇, initial_plan) ──add_obstacle──▶ ..._ob1.json(장애물 칸·시각)
-                                                                                                       │
-[B 띄우기]         scenario.launch.py: JSON → 월드 파일 → Gazebo, 로봇 6대 생성, 로봇마다 cell_follower, RViz        │
-                                                                                                       │
-[C 실행]           mapf_executive: JSON 읽기 → 계획 검사 → ADG(순서 약속) → 20 Hz로 "약속이 지켜진 동작"만 내줌 ◀──┘
-                        │  ▲                              │
-              "가라"(action)│  │"끝"(status)            LiDAR 점 → 장애물 칸 → 발견(보류) → T_wait → 확정
-                        ▼  │                              │
-                   cell_follower ×6: follow_step → 가속 제한 → 비상 정지 → cmd_vel → Gazebo 바퀴
-                                                          ▼
-                                       이동 중인 로봇이 다 서면: 번호 다시 붙이기(retime) → 코어 replan() → 검사 → 새 ADG → 다시 C
-[D 채점]           run_7_3: executive.json + analyze_run(run.csv) → 11개 검사 → summary.json
-```
+![그림 33-1. 한 번의 실행 흐름: A 준비 → B 띄우기 → C 실행(장애물이면 재계획 고리) → D 채점](pictures/33_3d_walkthrough/fig01_overview.png)
+*그림 33-1. 한 번의 실행 흐름: A 준비 → B 띄우기 → C 실행(장애물이면 재계획 고리) → D 채점*
+
 
 한 문장으로: **계획은 미리 만들어 JSON에 저장하고, 실행 중에는 "시간표"가 아니라 "순서 약속"만 지키며 로봇을 움직이고, 장애물이 확정되면 모두 칸 중심에
 세운 뒤 지금 모습을 새 시간표로 옮겨 적어(번호 다시 붙이기) 2D와 똑같은 코어 엔진으로 다시 계획한다.**
@@ -39,46 +30,21 @@ RViz로 다시 보기(`ros2/`에서): 터미널 1 `ros2 launch mapf_gazebo repla
 
 ### 층 세 개
 
-```
-mapf-selective-replan/
-├─ core/                    ① 코어(2D 연구 코드 그대로). PrioritizedPlanner = PP + 시공간 A*, plan(), replan(), full_replan()
-├─ bindings/ → build/bindings/mapf_py*.so    ①을 파이썬에서 부르는 모듈(mapf_py). 시나리오 만들 때·2D 확인할 때 씀
-└─ ros2/
-   ├─ mapf_exec/            ② 실행 계산 라이브러리(ROS 모름, 입출력 없음, 시간은 남이 알려 줌) + gtest
-   ├─ mapf_ros_msgs/        메시지 2개: ActionCommand(가라), ActionStatus(끝/비상 정지/취소됨)
-   ├─ mapf_ros/             ③ ROS 노드 2개: mapf_executive(관제탑, 1개), cell_follower(운전기사, 로봇마다)
-   └─ mapf_gazebo/          파이썬: 시나리오 만들기·launch·실행·분석 도구, 시나리오 JSON
-```
+![그림 33-2. 층 구조: ① 코어(2D 그대로) ← ② mapf_exec(계산) ← ③ mapf_ros(노드), 그리고 파이썬 도구](pictures/33_3d_walkthrough/fig02_layers.png)
+*그림 33-2. 층 구조: ① 코어(2D 그대로) ← ② mapf_exec(계산) ← ③ mapf_ros(노드), 그리고 파이썬 도구*
+
 
 ### 누가 누구를 부르나
 
-```
-                         ┌──────────────── core/ (C++) ────────────────┐
-                         │ PrioritizedPlanner.plan / replan / full_replan│
-                         └───▲──────────────────────────────▲───────────┘
-            pybind(mapf_py)  │                              │ C++ 링크 (mapf_ros/CMakeLists.txt: add_subdirectory(../../core))
-                             │                              │
- mapf_gazebo/scenario_tools/ │                              │
-   make_scenario.py ─────────┘ plan()                       │
-   add_obstacle.py   (JSON만 읽고 씀)                        │
-        │ 시나리오 JSON (mapf_gazebo/scenarios/*.json)        │
-        ▼                                                   │
- launch/scenario.launch.py ── grid_to_world.world_xml ─▶ Gazebo(gzserver)
-        │                ── spawn.robot_actions ─────▶ TurtleBot3 ×6 (/robot_i/odom, scan, cmd_vel, bumper_states)
-        │                ── cell_follower ×6 (mapf_ros)
-        │                ── rviz_config.make_rviz ───▶ RViz2
-        ▼
- runs/run_batch.py ── launch를 띄움 → runs/run_7_3.py ── subprocess ─▶ mapf_executive (mapf_ros) ──▶ core replan()
-                                          │                                  │
-                                          │                                  └─ mapf_exec: plan_check, Adg, retime,
-                                          │                                     unknown_cells, ObstacleConfirmer, geometry
-                                          └─ subprocess ─▶ analyze_run (mapf_exec/tools) : run.csv 채점
+![그림 33-3. 파일이 파일을 부르거나 만드는 관계(토픽은 그림 33-4)](pictures/33_3d_walkthrough/fig03_file_flow.png)
+*그림 33-3. 파일이 파일을 부르거나 만드는 관계(토픽은 그림 33-4)*
 
- cell_follower ─▶ mapf_exec: follow_step, continues_straight, segment_length
- analysis/check_replan_input.py ─ replan_<n>.json을 mapf_py(①)로 다시 풀어 3D와 같은지 확인
-```
 
 ### 토픽(실제 코드 기준)
+
+![그림 33-4. 노드 사이 토픽](pictures/33_3d_walkthrough/fig04_topics.png)
+*그림 33-4. 노드 사이 토픽*
+
 
 | 토픽/서비스 | 보내는 쪽 → 받는 쪽 | 내용 |
 |---|---|---|
@@ -98,20 +64,9 @@ mapf-selective-replan/
 
 10×10 "좁은 통로" 지도, 로봇 6대, 장애물 1개. 칸 크기 0.5 m → 바닥 5 m × 5 m.
 
-```
-        0열 1열 2열 3열 4열 5열 6열 7열 8열 9열
- 0행     .   .   .   .   .  S4   .   .   .  S2
- 1행     .  G1   .  S3  G6   .   .   .   .   .
- 2행     .   .   #   #   #   .   #   #   #  S6
- 3행     .   .   #   #   #   .   #   #   #   .
- 4행     .   .   #   #   #   .   #   #   #   .
- 5행     .   .   .   .  S5  G5   X   .  G3   .        X = 장애물(2.0초에 생김)
- 6행     .   .   #   #   #   .   #   #   #  G4
- 7행     .   .   #   #   #   .   #   #   #  S1
- 8행     .   .   #   #   #  G2   #   #   #   .
- 9행     .   .   .   .   .   .   .   .   .   .
-   # = 선반(지나갈 수 없음), Sk = robot_k 출발, Gk = robot_k 목적지
-```
+![그림 33-5. 예시 시나리오: 출발(S)·목적지(G)·처음 계획·장애물 칸](pictures/33_3d_walkthrough/fig05_scenario_map.png)
+*그림 33-5. 예시 시나리오: 출발(S)·목적지(G)·처음 계획·장애물 칸*
+
 
 | 로봇(코드 id) | 출발 | 목적지 | 처음 방향 | 최고 선속도 / 각속도 |
 |---|---|---|---|---|
@@ -220,15 +175,9 @@ ros2 run mapf_gazebo make_scenario --map corridor --size 10 --robots 6 --seed 2 
    "b는 a가 끝난 뒤(= 앞 로봇이 다음 칸 중심에 도착한 뒤)에 시작".
 
 **0행에서 생기는 약속 줄(실제 계획)**:
-```
-robot_4: 0행5열 → 0행6열 → 1행6열 ...            robot_2: 0행9열 → 0행8열 → 0행7열 → 0행6열 → 0행5열 → 1행5열 ...
-robot_6: 2행9열 → 1행9열 → 1행8열 → 0행8열 → 0행7열 → 0행6열 → 0행5열 → 0행4열 → 1행4열
+![그림 33-6. 0행에서 생기는 약속(ADG): 세 로봇이 같은 줄을 기차처럼 따라감](pictures/33_3d_walkthrough/fig06_adg_row0.png)
+*그림 33-6. 0행에서 생기는 약속(ADG): 세 로봇이 같은 줄을 기차처럼 따라감*
 
-  robot_4 "0행5열 떠남"(t0)      ──▶ robot_2 "0행5열 들어감"(t3)
-  robot_4 "0행6열 떠남"(t1)      ──▶ robot_2 "0행6열 들어감"(t2)
-  robot_2 "0행6열 떠남"(t3)      ──▶ robot_6 "0행6열 들어감"(t4)
-  robot_2 "0행5열 떠남"(t4)      ──▶ robot_6 "0행5열 들어감"(t5)      ... (0행8열·0행7열도 같은 식)
-```
 세 로봇이 같은 줄을 기차처럼 따라가는 장면이다. 이 처음 계획에서 로봇 사이 약속은 모두 **37개**다(같은 규칙으로 센 값).
 재계획 뒤 새 ADG에는 20개가 생겼다(`executive.json`의 `cross_edges`는 끝날 때의 ADG 값이라 20).
 
@@ -279,14 +228,9 @@ robot_2(0행9열→0행8열→0행7열, 서쪽), robot_3(1행3열→1행4열→1
 - 하는 중인 동작이 있으면 **다음 차례(`next_`, 하나)**로 줄 세운다. 없으면 바로 시작해 **ACTIVE**를 보낸다.
 
 ### 6-2. 20 Hz마다 — `tick()`
-```
-odom 위치 ─▶ follow_step(위치, 구간, 단계, 로봇 성질, carry) ─▶ (v, w, 단계)
-                                                   │
-   단계가 Done → DONE 보고(도착 오차 포함) → 줄 선 다음 동작이 있으면 시작(곧게 이어지면 같은 틱에 바로)
-   단계가 Drive이고 정면이 막힘(front_blocked) → ESTOP 보고, 줄 선 동작 버림
-   그 밖 → 가속 제한(직진 0.5 m/s², 회전 3 rad/s²) → cmd_vel
-할 동작이 없으면 cmd_vel을 안 보냄(멈춘 직후 0을 한 번만) — 사람이 teleop으로 움직일 때 싸우지 않게
-```
+![그림 33-7. cell_follower의 한 틱과 follow_step의 세 단계](pictures/33_3d_walkthrough/fig07_follower.png)
+*그림 33-7. cell_follower의 한 틱과 follow_step의 세 단계*
+
 
 ### 6-3. `follow_step` — 계산 규칙
 [mapf_exec/src/follower_control.cpp:33](../ros2/mapf_exec/src/follower_control.cpp#L33). 먼저 `segment_error`가 세 값을 잰다.
@@ -311,7 +255,10 @@ odom 위치 ─▶ follow_step(위치, 구간, 단계, 로봇 성질, carry) ─
   회전 가속 제한 3 rad/s²라 0.37초에 최고 각속도. heading이 32°보다 작아지면 2 × |heading|이 1.12보다 작아져 저절로 느려지고, 5° 안에 들어오면 가기로 바뀐다.
 - **가기**: along = 0.5 → v = 1.2 × 0.5 = 0.6 → **0.19 m/s**(최고)로 잘림. 직진 가속 제한 0.5 m/s²라 0.38초 걸려 도달.
   along이 0.158 m보다 작아지면 1.2 × along < 0.19라 **감속**이 시작된다. 남은 거리에 비례해 줄어 끝에서는 최소 0.03 m/s.
-- 10.22초: along ≤ 0.5 cm → 끝. 도착 오차 0.50 cm. **한 칸에 6.1초**(돌기 약 1.8초 + 직진 + 끝 감속).
+- 10.22초: along ≤ 0.5 cm → 끝. 도착 오차 0.50 cm. **한 칸에 6.1초**(돌기 2.0초 + 가기 4.1초, 가기의 절반쯤이 끝 감속).
+
+![그림 33-8. robot_5의 한 칸(5행5열 → 6행5열): 방향과 속도(run.csv 위치에서 계산)](pictures/33_3d_walkthrough/fig08_robot5_one_cell.png)
+*그림 33-8. robot_5의 한 칸(5행5열 → 6행5열): 방향과 속도(run.csv 위치에서 계산)*
 
   이것이 칸마다 서면 느린 이유다. 감속 꼬리가 길다.
 
@@ -347,7 +294,7 @@ follower는 직진(Drive) 중에만 LiDAR 정면 ±30°를 본다.
 
 RViz에서는 로봇 위 원판 색과 글자(예: `R3 YIELD>R4`), 주황 화살표(기다리는 로봇 → 기다리게 하는 로봇)로 보인다.
 
-재계획 뒤 실제 예(11.9~22.6초, 1행에서 생긴 기차):
+로봇 6대의 상태를 시간 순서로 보면 그림 33-10(33.8)과 같다. 재계획 뒤 실제 예(11.9~22.6초, 1행에서 생긴 기차):
 ```
 11.90  robot_3 YIELD → robot_4   robot_3 "1행5열→1행6열"이 robot_4 "1행6열 떠남"을 기다림
 18.32  robot_4가 1행7열 도착(DONE) → 18.35 robot_3 출발(MOVE)
@@ -369,23 +316,9 @@ RViz에서는 로봇 위 원판 색과 글자(예: `R3 YIELD>R4`), 주황 화살
 > 상자 놓기는 **시뮬레이션이라서만** 하는 일이다(실제 로봇에서는 사람이 놓음). 실행기의 "판단" 쪽은 이 시각을 모른다.
 
 ### 8-2. LiDAR 점 → 장애물 칸 (매 스캔, 로봇마다 5 Hz)
-```
-/robot_i/scan ─▶ on_scan(): 바로 안 쓰고 쌓아 둠(pending_scans_)
-                 process_scans(): 6대 모두의 odom이 그 스캔 시각을 넘어설 때까지 기다림(최대 0.5초)
-                   → 스캔이 odom보다 먼저 오면 돌던 로봇의 옛 방향으로 점을 놓아 선반 점이 빈칸에 찍혔다(31.25, 실제로 겪음)
-                 scan_one():
-                   ① pose_at(): 스캔 시각의 내 자세, 다른 로봇 위치(odom 기록 사이를 이어서)
-                   ② mapf_exec::unknown_cells(): 광선마다
-                        - d_detect(2 m)보다 멀면 버림
-                        - 점 = 센서 위치(바퀴축에서 뒤로 3.2 cm) + 거리 × 방향
-                        - 다른 로봇 중심에서 0.2 m 안이면 버림(로봇 몸)
-                        - 알려진 면(선반·테두리 벽, 확정된 장애물)에서 4 cm 안이면 버림
-                        - 광선 방향으로 2 cm 밀어 넣어 그 점이 속한 칸을 정함(면 위의 점이 어느 칸인지 애매하지 않게)
-                        - 격자 밖·선반 칸이면 버림
-                      칸마다 점을 세어 3개 이상인 칸만 "지도에 없는 물체가 있는 칸"
-                   ③ 로봇이 가진 칸이면 버림(장애물은 로봇이 있는 칸에 생길 수 없음) — 세기만 함, 이 실행 0번
-                   ④ ObstacleConfirmer.observe(시각, 칸들, 로봇 이름)
-```
+![그림 33-9. LiDAR 스캔 한 장이 장애물 확정까지 가는 길](pictures/33_3d_walkthrough/fig09_lidar.png)
+*그림 33-9. LiDAR 스캔 한 장이 장애물 확정까지 가는 길*
+
 
 ### 8-3. 발견(2.197초) → 확정(5.25초) — `ObstacleConfirmer`
 [mapf_exec/lidar_detect.hpp](../ros2/mapf_exec/include/mapf_exec/lidar_detect.hpp)
@@ -415,6 +348,9 @@ RViz에서는 로봇 위 원판 색과 글자(예: `R3 YIELD>R4`), 주황 화살
 | 10.97 | robot_4 | 1행6열 도착(0.15 m/s, 남쪽으로 꺾음) → STOP |
 | **11.87** | robot_6 | 1행8열 도착(0.14 m/s, 0.81 rad/s — 가장 느림) → STOP |
 | **11.90** | — | 이동 중인 로봇 없음 → `do_replan()` |
+
+![그림 33-10. 로봇 상태 시간표(run.csv): 발견·확정·재계획 시각과 YIELD·STOP](pictures/33_3d_walkthrough/fig10_timeline.png)
+*그림 33-10. 로봇 상태 시간표(run.csv): 발견·확정·재계획 시각과 YIELD·STOP*
 
 **확정 뒤 재계획까지 6.6초**가 걸렸다. 대부분 느린 로봇(robot_6)이 꺾는 이동을 마치기를 기다린 시간이다.
 위의 10.45초 확정 실행은 재계획이 12.55초였다. **확정이 5초 늦어도 재계획은 0.65초만 늦었다** — 기다리는 동안 이동이 거의 다 끝나 있었기 때문이다.
@@ -472,6 +408,9 @@ robot_3: 1행5열(0) → 1행6열 → 1행7열 → 1행8열 → 1행9열(4) → 
 robot_5: 6행5열(0) → 5행5열(1) → ... 기다림 ... → 5행4열(10) → 5행5열(11)
          (목적지에 먼저 올라가 있다가, robot_2가 5열을 따라 내려갈 때 5행4열로 비켜 줌 — 12 → 11)
 ```
+
+![그림 33-11. 재계획 전(번호 다시 붙인 길)과 후(우리 방법, Tier 0): 굵은 선 = 다시 계획한 로봇, 점선 = 고정](pictures/33_3d_walkthrough/fig11_replan_paths.png)
+*그림 33-11. 재계획 전(번호 다시 붙인 길)과 후(우리 방법, Tier 0): 굵은 선 = 다시 계획한 로봇, 점선 = 고정*
 
 ### ⑤ 입력·결과 저장 — `replan_0.json`
 위 입력과 결과를 그대로 적는다. `ros2 run mapf_gazebo check_replan_input`이 같은 입력을 **2D 파이썬(mapf_py)**으로 다시 풀어 같은 결과인지 본다.
