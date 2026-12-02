@@ -1,0 +1,326 @@
+"""34장(3D 기초 다지기) 그림 만들기. 저장소 최상위에서:
+
+    python3 docs/pictures/34_3d_basics/make_figures.py
+
+- 장난감(tools/study_3d/*.py)을 그대로 불러 그 결과로 그린다 → 장난감 숫자를 바꾸면 그림도 같이 바뀐다.
+- 연결도는 graphviz(dot), 지도·시간 그림은 matplotlib. 글꼴 NanumGothic.
+- 칸은 "행·열"로 적는다.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import FancyArrowPatch, Rectangle  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(ROOT / 'tools/study_3d'))
+import adg_toy  # noqa: E402
+
+FONT = 'NanumGothic'
+plt.rcParams['font.family'] = FONT
+plt.rcParams['axes.unicode_minus'] = False
+CA, CB = '#1f78b5', '#ff800d'
+C_EXEC, C_ROS, C_DATA, C_BAD, C_OK = '#e3d7f5', '#cfe3fb', '#fff6c7', '#f8c9c9', '#d4f0d4'
+HEAD = (f'graph [fontname="{FONT}", fontsize=13, bgcolor=white, pad=0.3, nodesep=0.35, ranksep=0.45];\n'
+        f'node [fontname="{FONT}", fontsize=12, shape=box, style="rounded,filled", fillcolor=white, color="#555555"];\n'
+        f'edge [fontname="{FONT}", fontsize=11, color="#444444"];\n')
+NL = '\\n'
+
+
+def dot(name, body, graph_attr='rankdir=TB;'):
+    src = 'digraph G {\n' + HEAD + graph_attr + '\n' + body + '\n}\n'
+    subprocess.run(['dot', '-Tpng', '-Gdpi=130', '-o', str(HERE / f'{name}.png')], input=src.encode(), check=True)
+
+
+def node(n, label, fill='white', **kw):
+    extra = ''.join(f', {k}="{v}"' for k, v in kw.items())
+    return f'{n} [label="{label.replace(chr(10), NL)}", fillcolor="{fill}"{extra}];'
+
+
+def edge(a, b, label='', **kw):
+    extra = ''.join(f', {k}="{v}"' for k, v in kw.items())
+    lab = f'label=" {label.replace(chr(10), NL + " ")}"' if label else 'label=""'
+    return f'{a} -> {b} [{lab}{extra}];'
+
+
+def save(fig, name):
+    fig.savefig(HERE / f'{name}.png', dpi=130, bbox_inches='tight')
+    plt.close(fig)
+
+
+def grid(ax, rows, cols, title=None):
+    for r in range(rows):
+        for c in range(cols):
+            ax.add_patch(Rectangle((c, -r - 1), 1, 1, fill=False, ec='#999999', lw=1))
+            ax.text(c + 0.04, -r - 0.1, f'{r}행{c}열', fontsize=7, color='#888888', va='top')
+    ax.set_xlim(-0.1, cols + 0.1)
+    ax.set_ylim(-rows - 0.1, 0.1)
+    ax.set_aspect('equal')
+    ax.axis('off')
+    if title:
+        ax.set_title(title, fontsize=11)
+
+
+def ctr(cell):
+    r, c = cell
+    return c + 0.5, -r - 0.5
+
+
+def arrow(ax, p, q, color, lw=2.5, rad=0.0, **kw):
+    ax.add_patch(FancyArrowPatch(p, q, arrowstyle='-|>', mutation_scale=16, color=color, lw=lw,
+                                 connectionstyle=f'arc3,rad={rad}', **kw))
+
+
+# ── 그림 34-1: 장난감 교차로 지도 ─────────────────────────────────────
+def fig_toy_map():
+    paths = adg_toy.example_cross()
+    fig, ax = plt.subplots(figsize=(5.2, 4.2))
+    grid(ax, 3, 4, '장난감 교차로: 계획(정수 번호 t)')
+    for name, color, dy in (('A', CA, 0.12), ('B', CB, -0.12)):
+        p = paths[name]
+        for t in range(len(p) - 1):
+            if p[t] != p[t + 1]:
+                (x0, y0), (x1, y1) = ctr(p[t]), ctr(p[t + 1])
+                arrow(ax, (x0, y0), (x1, y1), color)
+        # 칸마다 그 칸에 있는 번호들
+        cells = {}
+        for t, c in enumerate(p):
+            cells.setdefault(c, []).append(t)
+        for c, ts in cells.items():
+            x, y = ctr(c)
+            lab = f'{name}: t={ts[0]}' if len(ts) == 1 else f'{name}: t={ts[0]}~{ts[-1]}'
+            lx, ly = (x, y - 0.3) if name == 'A' else (x + 0.27, y + 0.22)
+            ax.text(lx, ly, lab, ha='center', va='center', fontsize=9, color=color,
+                    bbox=dict(boxstyle='round,pad=0.15', fc='white', ec=color, lw=0.8))
+    ax.text(2.5, -1.5, '★', ha='center', va='center', fontsize=10, color='#d62629')
+    ax.text(0.05, -3.35, '★ 1행2열 = 둘이 함께 쓰는 칸.  계획: A는 t=2→3에 떠나고, B는 0행2열에서 기다리다 t=3→4에 들어감',
+            fontsize=8.5, va='top')
+    save(fig, 'fig01_toy_map')
+
+
+# ── 그림 34-2: 시간표 → 동작 → 약속 ───────────────────────────────────
+def fig_plan_to_adg():
+    paths = adg_toy.example_cross()
+    actions = adg_toy.build_actions(paths)
+    preds = adg_toy.build_cross_preds(actions)
+    L = []
+    # 왼쪽: 시간표
+    for name, color in (('A', CA), ('B', CB)):
+        cells = ' | '.join(f't{t}:{c[0]}행{c[1]}열' for t, c in enumerate(paths[name]))
+        L.append(node(f'tt{name}', f'로봇 {name} 시간표\n{cells}', '#ffffff', color=color, fontsize=10, shape='box'))
+    # 동작
+    for i, A in enumerate(actions):
+        color = CA if A['robot'] == 'A' else CB
+        L.append(node(f'a{i}', f"{A['robot']}{A['index'] + 1}\n{A['frm'][0]}행{A['frm'][1]}열→{A['to'][0]}행{A['to'][1]}열\n(plan_t={A['plan_t']})",
+                      '#ffffff', color=color, penwidth=2))
+    L.append(node('w', 'B의 기다림 3번\n(t0→1, 1→2, 2→3)\n→ 동작으로 만들지 않음', '#eeeeee', color='#aaaaaa', fontcolor='#777777', style='rounded,filled,dashed'))
+    L.append('{rank=same; a0; a1; a2;}')
+    L.append('{rank=same; w; a3; a4;}')
+    for name in 'AB':
+        ids = [i for i, A in enumerate(actions) if A['robot'] == name]
+        L.append(edge(f'tt{name}', f'a{ids[0]}', '1단계', style='dotted', color='#999999'))
+        for u, v in zip(ids, ids[1:]):
+            L.append(edge(f'a{u}', f'a{v}', '같은 로봇 순서', color=CA if name == 'A' else CB))
+    L.append(edge('ttB', 'w', style='dotted', color='#999999'))
+    for b, ps in enumerate(preds):
+        for a in ps:
+            L.append(edge(f'a{a}', f'a{b}', '2단계: 로봇 사이 약속\nA3이 끝나야(A가 1행3열에 도착)\nB1 출발', color='#d62629',
+                          penwidth=2.5, fontcolor='#d62629'))
+    dot('fig02_plan_to_adg', '\n'.join(L), 'rankdir=TB;')
+
+
+# ── 그림 34-3: 약속 규칙의 세 경우 (칸 c 하나를 언제 누가 쓰나) ─────────
+def fig_rule_cases():
+    # (제목, a가 c에 있는 번호들, b가 c에 있는 번호들, [(앞, 뒤, 설명)] 약속, 결론)
+    cases = [
+        ('① a가 떠난 뒤에 b가 들어옴', range(0, 3), range(4, 6),
+         [('a', 2, 'b', 3)], '약속 a → b\n(a.plan_t=2 ≤ b.plan_t=3)'),
+        ('② 같은 번호에 a가 빠지고 b가 들어옴 (따라가기)', range(0, 3), range(3, 6),
+         [('a', 2, 'b', 2)], '약속 a → b\n(2 ≤ 2, 같아도 약속)\nb는 a가 다음 칸 중심에 닿은 뒤 출발'),
+        ('③ b가 먼저 쓰고, 그 뒤에 a가 씀', range(5, 7), range(2, 4),
+         [('b', 3, 'a', 4)], '약속 b → a 하나만\n("a 떠남 t6 → b 들어옴 t1"은\n6 ≤ 1이 아니라서 약속 없음)'),
+    ]
+    fig, axes = plt.subplots(1, 3, figsize=(14, 3.4))
+    for ax, (title, occ_a, occ_b, promises, verdict) in zip(axes, cases):
+        for y, occ, color, name in ((1, occ_a, CA, 'a 로봇'), (0, occ_b, CB, 'b 로봇')):
+            for t in occ:
+                ax.add_patch(Rectangle((t, y - 0.3), 1, 0.6, fc=color, alpha=0.8, ec='white'))
+            ax.text(-0.2, y, name, ha='right', va='center', fontsize=10, color=color)
+        for (who, t_leave, other, t_enter) in promises:
+            y0 = 1 if who == 'a' else 0
+            y1 = 1 - y0
+            # 떠남 = t_leave 칸의 오른쪽 끝, 들어옴 = t_enter 칸의 오른쪽 끝(그 번호에 출발해서 다음 번호에 도착)
+            x0, x1 = t_leave + 1, t_enter + 1
+            ax.add_patch(FancyArrowPatch((x0, y0 + (-0.32 if y0 else 0.32)), (x1, y1 + (0.32 if y0 else -0.32)),
+                                         arrowstyle='-|>', mutation_scale=16, color='#d62629', lw=2.2))
+            ax.text(x0, y0 + (0.42 if y0 else -0.45), f'{who} 떠남\n(plan_t={t_leave})', ha='center', fontsize=8,
+                    va='bottom' if y0 else 'top', color='#555555')
+            ax.text(x1, y1 + (-0.45 if y0 else 0.42), f'{other} 들어옴\n(plan_t={t_enter})', ha='center', fontsize=8,
+                    va='top' if y0 else 'bottom', color='#555555')
+        ax.set_xlim(-1.3, 8)
+        ax.set_ylim(-1.3, 3.0)
+        ax.set_xticks(range(0, 8))
+        ax.set_xlabel('계획 번호 t  (색칠 = 그 번호에 칸 c에 있음)', fontsize=9)
+        ax.set_yticks([])
+        for sp in ('left', 'right', 'top'):
+            ax.spines[sp].set_visible(False)
+        ax.set_title(title, fontsize=10.5)
+        ax.text(7.9, 2.95, verdict, ha='right', va='top', fontsize=9, color='#d62629',
+                bbox=dict(boxstyle='round,pad=0.3', fc='#fdeaea', ec='none'))
+    fig.suptitle('로봇 사이 약속 규칙: 동작 a가 칸 c를 떠나고, 다른 로봇의 동작 b가 c로 들어오고, a.plan_t ≤ b.plan_t → a → b',
+                 fontsize=11.5, y=1.05)
+    fig.tight_layout()
+    save(fig, 'fig03_rule_cases')
+
+
+# ── 그림 34-4: 동작 하나의 상태 ───────────────────────────────────────
+def fig_states():
+    L = [
+        node('s0', '0 아직\n(실행기만 알고 있음)', '#eeeeee'),
+        node('s1', '1 내줌 = 하는 중\n(로봇에게 MOVE/WAIT 보냄)', C_ROS),
+        node('s2', '2 끝남\n(로봇이 DONE 보고)', C_OK),
+        node('cond', '내줄 수 있는 조건 (releasable)\n① 같은 로봇의 앞 동작이 모두 끝남\n② 그 로봇이 하는 중인 동작이 없음\n③ 들어오는 로봇 사이 약속(cross_preds)이 모두 끝남',
+             C_DATA, shape='note'),
+        edge('s0', 's1', 'release()'),
+        edge('s1', 's2', 'done()\nfollower가 DONE'),
+        edge('s1', 's0', 'unrelease()\n곧게 지나가기로 미리 보낸 것을\nfollower가 시작 전 취소(CANCELED)', style='dashed', color='#888888'),
+        edge('cond', 's0', '0 → 1 전에 확인', style='dotted', color='#999999'),
+    ]
+    dot('fig04_states', '\n'.join(L), 'rankdir=LR;')
+
+
+# ── 그림 34-5: 시계 따라 vs 약속 따라 ─────────────────────────────────
+def occupancy(res, robot, cell):
+    """robot이 cell을 쓰는 구간들: 그 칸으로 들어가기 시작 ~ 그 칸에서 나가는 동작이 끝날 때"""
+    out = []
+    acts = [(a, A) for a, A in enumerate(res['actions']) if A['robot'] == robot]
+    for k, (a, A) in enumerate(acts):
+        if A['to'] == cell:
+            leave = next((b for b, B in acts[k + 1:] if B['frm'] == cell), None)
+            out.append((res['start'][a], res['end'][leave] if leave is not None else res['t_end']))
+    return out
+
+
+def fig_clock_vs_adg():
+    paths = adg_toy.example_cross()
+    D = adg_toy.DT_NOM
+    runs = [
+        ('(가) 시계 따라 실행 (ADG 없음) — A가 계획보다 2배 느림', {'A': 2.0 * D, 'B': 0.6 * D}, 'clock'),
+        ('(나) 약속 따라 실행 (ADG) — 같은 속도', {'A': 2.0 * D, 'B': 0.6 * D}, 'adg'),
+        ('(다) 약속 따라 실행 (ADG) — A가 계획보다 2배 빠름', {'A': 0.5 * D, 'B': 0.6 * D}, 'adg'),
+    ]
+    fig, axes = plt.subplots(3, 1, figsize=(11, 7.4), sharex=True)
+    star = (1, 2)
+    for ax, (title, move_s, mode) in zip(axes, runs):
+        res = adg_toy.simulate(paths, move_s, mode)
+        for a, A in enumerate(res['actions']):
+            y = 1 if A['robot'] == 'A' else 0
+            color = CA if A['robot'] == 'A' else CB
+            s, e = res['start'][a], res['end'][a]
+            ax.barh(y, e - s, left=s, height=0.5, color=color, alpha=0.85, ec='white')
+            ax.text((s + e) / 2, y, f"{A['robot']}{A['index'] + 1}", ha='center', va='center', fontsize=9, color='white')
+            # 계획 시각(번호 × 3.5초)
+            ax.plot([A['plan_t'] * D] * 2, [y - 0.33, y + 0.33], color='#555555', lw=1, ls=':')
+        occA, occB = occupancy(res, 'A', star), occupancy(res, 'B', star)
+        for (s, e), y in [(o, 1) for o in occA] + [(o, 0) for o in occB]:
+            ax.plot([s, e], [y + 0.36] * 2, color='#a07800', lw=3, solid_capstyle='butt')
+        for (s1, e1) in occA:
+            for (s2, e2) in occB:
+                lo, hi = max(s1, s2), min(e1, e2)
+                if lo < hi - 0.05:  # 한쪽이 끝나는 순간 다른 쪽이 시작하는 것은 겹침이 아님
+                    ax.axvspan(lo, hi, color='#d62629', alpha=0.18)
+                    ax.text((lo + hi) / 2, 0.5, '둘 다 1행2열을\n쓰는 중 → 부딪힘', ha='center', va='center', fontsize=9, color='#d62629',
+                            bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='none', alpha=0.9))
+        d, _ = adg_toy.min_distance(res['track'])
+        ax.set_yticks([0, 1])
+        ax.set_yticklabels(['로봇 B', '로봇 A'])
+        ax.set_ylim(-0.6, 1.6)
+        ax.set_title(f'{title}   (가장 가까운 거리 {d:.2f} m)', fontsize=10.5, loc='left')
+        ax.grid(axis='x', alpha=0.3)
+    axes[-1].set_xlabel('실제 시각 (초)')
+    axes[0].plot([], [], color='#555555', ls=':', label='계획 시각 (plan_t × 3.5초)')
+    axes[0].plot([], [], color='#a07800', lw=3, label='1행2열을 쓰는 구간')
+    axes[0].legend(loc='upper right', fontsize=8.5)
+    fig.tight_layout()
+    save(fig, 'fig05_clock_vs_adg')
+
+
+# ── 그림 34-6: 같은 번호 회전 → 약속 고리 ─────────────────────────────
+def fig_rotation():
+    paths = adg_toy.example_rotation()
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2))
+    grid(ax1, 2, 2, '계획: t=0→1에 네 대가 한 칸씩 시계 방향으로')
+    colors = {'A': CA, 'B': CB, 'C': '#2ba12b', 'D': '#9466bd'}
+    for name, p in paths.items():
+        (x0, y0), (x1, y1) = ctr(p[0]), ctr(p[1])
+        arrow(ax1, (x0, y0), (x0 + (x1 - x0) * 0.8, y0 + (y1 - y0) * 0.8), colors[name], lw=3)
+        ax1.add_patch(plt.Circle((x0, y0), 0.16, color=colors[name]))
+        ax1.text(x0, y0, name, ha='center', va='center', color='white', fontsize=11, weight='bold')
+    ax1.text(1, -2.25, '같은 칸에 둘(꼭짓점)도, 맞바꿈도 아님\n→ 코어와 plan_check는 통과시킴', ha='center', va='top', fontsize=9.5)
+    ax1.set_ylim(-2.9, 0.1)
+    # 오른쪽: 약속 고리
+    ax2.set_xlim(-1.6, 1.6)
+    ax2.set_ylim(-1.7, 1.5)
+    ax2.set_aspect('equal')
+    ax2.axis('off')
+    ax2.set_title('ADG 약속: 넷이 서로를 기다리는 고리 → 아무도 출발 못 함', fontsize=11)
+    actions = adg_toy.build_actions(paths)
+    preds = adg_toy.build_cross_preds(actions)
+    pos = {'A': (0, 1), 'B': (1, 0), 'C': (0, -1), 'D': (-1, 0)}
+    for b, ps in enumerate(preds):
+        for a in ps:
+            p, q = pos[actions[a]['robot']], pos[actions[b]['robot']]
+            arrow(ax2, p, q, '#d62629', lw=2.2, rad=-0.3, shrinkA=30, shrinkB=30)
+    for name, (x, y) in pos.items():
+        ax2.add_patch(plt.Circle((x, y), 0.3, color=colors[name]))
+        ax2.text(x, y, f'{name}1', ha='center', va='center', color='white', fontsize=11, weight='bold')
+    ax2.text(0, -1.5, '"B1이 끝나야 A1" · "C1이 끝나야 B1" · "D1이 끝나야 C1" · "A1이 끝나야 D1"', ha='center', fontsize=9)
+    save(fig, 'fig06_rotation')
+
+
+# ── 그림 34-7: 실행기 안에서 ADG가 도는 모습 ──────────────────────────
+def fig_executive_loop():
+    L = [
+        node('start', '시작: set_plan(initial_plan)\n→ Adg 만들기 (약속 37개)', C_EXEC),
+        node('tick', 'tick()  — 0.05초마다\n(rate_hz 20)', C_ROS),
+        node('rel', 'release_ready()\nadg.releasable()의 동작마다', C_ROS),
+        node('chk', '장애물 칸으로 가는가?\n재계획 대기 중인가?', '#ffffff', shape='diamond', style='filled'),
+        node('pub', 'adg.release(a)\n→ ActionCommand(MOVE/WAIT) 보냄', C_ROS),
+        node('fol', 'cell_follower\n(로봇 안에서 움직임)', '#d4f0ea'),
+        node('st', 'on_status(DONE)\n→ adg.done(a)', C_ROS),
+        node('pt', '곧게 지나가기 켬:\nadg.straight_next(로봇)\n→ 다음 같은 방향 이동을 미리 보냄', C_DATA),
+        node('cancel', 'CANCELED\n→ adg.unrelease(b)', '#eeeeee'),
+        node('rp', '장애물 확정 → 다 멈추면 do_replan()\n→ 새 계획으로 set_plan → 새 Adg (약속 20개)', C_BAD),
+        node('fin', 'adg.finished()\n→ 끝, executive.json', C_OK),
+        edge('start', 'tick'),
+        edge('tick', 'rel'),
+        edge('rel', 'chk'),
+        edge('chk', 'pub', '아니오'),
+        edge('chk', 'tick', '예: 보류', style='dashed'),
+        edge('pub', 'fol', '/robot_k/mapf/action'),
+        edge('fol', 'st', '/robot_k/mapf/status'),
+        edge('st', 'tick', '다음 tick에\n새로 내줄 수 있는 것이 생김'),
+        edge('rel', 'pt', '이어서'),
+        edge('pt', 'fol', '미리 보냄', style='dashed'),
+        edge('fol', 'cancel', '시작 전 취소', style='dashed'),
+        edge('tick', 'rp', '장애물', style='dashed', color='#d62629'),
+        edge('rp', 'tick', style='dashed', color='#d62629'),
+        edge('tick', 'fin', '모든 동작 끝남'),
+    ]
+    dot('fig07_executive_loop', '\n'.join(L), 'rankdir=TB;')
+
+
+if __name__ == '__main__':
+    fig_toy_map()
+    fig_plan_to_adg()
+    fig_rule_cases()
+    fig_states()
+    fig_clock_vs_adg()
+    fig_rotation()
+    fig_executive_loop()
+    print('그림 저장:', HERE)
