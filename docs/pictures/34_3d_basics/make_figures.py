@@ -316,6 +316,75 @@ def fig_executive_loop():
     dot('fig07_executive_loop', '\n'.join(L), 'rankdir=TB;')
 
 
+# ── 그림 34-8: 화살표를 따라가면 번호가 줄지 않는다 → 고리는 "전부 같은 번호"일 때만 ──
+def fig_no_cycle():
+    paths = adg_toy.example_cross()
+    actions = adg_toy.build_actions(paths)
+    preds = adg_toy.build_cross_preds(actions)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.2), gridspec_kw=dict(width_ratios=[1.3, 1]))
+
+    def dotlabel(ax, x, y, text, color):
+        ax.scatter([x], [y], s=1500, color=color, zorder=3)
+        ax.text(x, y, text, ha='center', va='center', color='white', fontsize=12, weight='bold', zorder=4)
+
+    def link(ax, p0, p1, color, ls='-', rad=0.0):
+        ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle='-|>', mutation_scale=20, color=color, lw=2.4, ls=ls,
+                                     shrinkA=22, shrinkB=22, connectionstyle=f'arc3,rad={rad}', zorder=2))
+
+    # (가) 장난감: 동작을 높이 = 계획 번호에 놓는다
+    order = sorted(range(len(actions)), key=lambda a: (actions[a]['plan_t'], actions[a]['robot']))
+    pos = {a: (1.3 * i, actions[a]['plan_t']) for i, a in enumerate(order)}
+    edges = []
+    for name in 'AB':
+        ids = [a for a, A in enumerate(actions) if A['robot'] == name]
+        edges += [(u, v, CA if name == 'A' else CB) for u, v in zip(ids, ids[1:])]
+    edges += [(a, b, '#d62629') for b, ps in enumerate(preds) for a in ps]
+    for u, v, color in edges:
+        link(ax1, pos[u], pos[v], color)
+        (x0, y0), (x1, y1) = pos[u], pos[v]
+        ax1.text((x0 + x1) / 2 + 0.12, (y0 + y1) / 2 - 0.12, f'{y0} → {y1}\n오름', fontsize=9, color=color, ha='left', va='top')
+    for a, (x, y) in pos.items():
+        A = actions[a]
+        dotlabel(ax1, x, y, f"{A['robot']}{A['index'] + 1}", CA if A['robot'] == 'A' else CB)
+    # 고리를 만들려면 필요한 화살표 B2 → A2 (4 → 1): 규칙이 만들지 않음
+    b2 = next(a for a, A in enumerate(actions) if A['robot'] == 'B' and A['index'] == 1)
+    a2 = next(a for a, A in enumerate(actions) if A['robot'] == 'A' and A['index'] == 1)
+    link(ax1, pos[b2], pos[a2], '#999999', ls='--', rad=0.45)
+    ax1.text(2.4, 4.35, 'X', fontsize=26, weight='bold', color='#d62629', ha='center', va='center')
+    ax1.text(0.0, 4.75, '처음(A2)으로 돌아가려면 "내려가는" 화살표 B2 → A2(번호 4 → 1)가 필요하다.\n'
+             '규칙은 4 ≤ 1이 아니라서 이 화살표를 만들지 않는다 (34.1.4 장난감 표의 아래 줄).',
+             fontsize=9.5, color='#555555', ha='left', va='bottom')
+    ax1.set_xlim(-0.8, 1.3 * (len(actions) - 1) + 0.8)
+    ax1.set_ylim(-0.8, 5.6)
+    ax1.set_yticks(range(0, 5))
+    ax1.set_ylabel('계획 번호 plan_t (= 높이)')
+    ax1.set_xticks([])
+    for sp in ('right', 'top', 'bottom'):
+        ax1.spines[sp].set_visible(False)
+    ax1.set_title('(가) 장난감: 화살표를 따라가면 높이가 오르기만 한다 → 고리 없음', fontsize=11.5, pad=28)
+
+    # (나) 회전: 약속 B1→A1, C1→B1, D1→C1, A1→D1 (앞 = 끝나야, 뒤 = 출발). 화살표 방향대로 늘어놓기
+    chain = [('A1', CA), ('D1', '#9466bd'), ('C1', '#2ba12b'), ('B1', CB)]
+    xs = [1.3 * k for k in range(4)]
+    for k in range(3):
+        link(ax2, (xs[k], 0), (xs[k + 1], 0), '#d62629')
+        ax2.text((xs[k] + xs[k + 1]) / 2, -0.2, '0 → 0\n같음', fontsize=9, color='#d62629', ha='center', va='top')
+    link(ax2, (xs[3], 0), (xs[0], 0), '#d62629', rad=0.45)
+    ax2.text((xs[0] + xs[3]) / 2, 1.05, '0 → 0 같음', fontsize=9, color='#d62629', ha='center', va='bottom')
+    for x, (n, c) in zip(xs, chain):
+        dotlabel(ax2, x, 0, n, c)
+    ax2.text((xs[0] + xs[3]) / 2, 3.0, '네 화살표가 모두 0 → 0 (높이 그대로)\n→ 한 바퀴 돌아 제자리로 올 수 있다 = 고리\n= 34.1.8 회전 (확인한 계획 95개에서 0번)',
+             fontsize=9.5, color='#555555', ha='center', va='center')
+    ax2.set_xlim(-0.8, xs[3] + 0.8)
+    ax2.set_ylim(-0.8, 5.6)
+    ax2.set_yticks(range(0, 5))
+    ax2.set_xticks([])
+    for sp in ('right', 'top', 'bottom'):
+        ax2.spines[sp].set_visible(False)
+    ax2.set_title('(나) 예외: 높이가 한 번도 안 오르면 돌아올 수 있다', fontsize=11.5, pad=28)
+    fig.tight_layout()
+    save(fig, 'fig08_no_cycle')
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -324,4 +393,5 @@ if __name__ == '__main__':
     fig_clock_vs_adg()
     fig_rotation()
     fig_executive_loop()
+    fig_no_cycle()
     print('그림 저장:', HERE)
