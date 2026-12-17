@@ -137,22 +137,23 @@ def fig_plan_to_adg():
 # ── 그림 34-3: 약속 규칙의 세 경우 (칸 c 하나를 언제 누가 쓰나) ─────────
 def fig_rule_cases():
     # (제목, a가 c에 있는 번호들, b가 c에 있는 번호들, [(앞, 뒤, 설명)] 약속, 결론)
+    # 로봇 이름은 X·Y로 쓴다. 규칙의 a·b는 "떠나는 동작·들어오는 동작"이라는 자리 이름이라 로봇 이름과 섞이지 않게.
     cases = [
-        ('① a가 떠난 뒤에 b가 들어옴', range(0, 3), range(4, 6),
-         [('a', 2, 'b', 3)], '약속 a → b\n(a.plan_t=2 ≤ b.plan_t=3)'),
-        ('② 같은 번호에 a가 빠지고 b가 들어옴 (따라가기)', range(0, 3), range(3, 6),
-         [('a', 2, 'b', 2)], '약속 a → b\n(2 ≤ 2, 같아도 약속)\nb는 a가 다음 칸 중심에 닿은 뒤 출발'),
-        ('③ b가 먼저 쓰고, 그 뒤에 a가 씀', range(5, 7), range(2, 4),
-         [('b', 3, 'a', 4)], '약속 b → a 하나만\n("a 떠남 t6 → b 들어옴 t1"은\n6 ≤ 1이 아니라서 약속 없음)'),
+        ('① X가 먼저 쓰고, 떠난 뒤 Y가 들어옴', range(0, 3), range(4, 6),
+         [('X', 2, 'Y', 3)], '약속 X → Y\n(a = X의 떠남 t2, b = Y의 들어옴 t3\n2 ≤ 3)'),
+        ('② 같은 번호에 X가 빠지고 Y가 들어옴 (따라가기)', range(0, 3), range(3, 6),
+         [('X', 2, 'Y', 2)], '약속 X → Y\n(2 ≤ 2, 같아도 약속)\nY는 X가 다음 칸 중심에 닿은 뒤 출발'),
+        ('③ Y가 먼저 쓰고, 그 뒤에 X가 씀', range(5, 7), range(2, 4),
+         [('Y', 3, 'X', 4)], '두 방향을 다 검사:\n· a=X 떠남 t6, b=Y 들어옴 t1 → 6 ≤ 1 아님, 없음\n· a=Y 떠남 t3, b=X 들어옴 t4 → 3 ≤ 4, 약속 Y → X'),
     ]
     fig, axes = plt.subplots(1, 3, figsize=(14, 3.4))
     for ax, (title, occ_a, occ_b, promises, verdict) in zip(axes, cases):
-        for y, occ, color, name in ((1, occ_a, CA, 'a 로봇'), (0, occ_b, CB, 'b 로봇')):
+        for y, occ, color, name in ((1, occ_a, CA, '로봇 X'), (0, occ_b, CB, '로봇 Y')):
             for t in occ:
                 ax.add_patch(Rectangle((t, y - 0.3), 1, 0.6, fc=color, alpha=0.8, ec='white'))
             ax.text(-0.2, y, name, ha='right', va='center', fontsize=10, color=color)
         for (who, t_leave, other, t_enter) in promises:
-            y0 = 1 if who == 'a' else 0
+            y0 = 1 if who == 'X' else 0
             y1 = 1 - y0
             # 떠남 = t_leave 칸의 오른쪽 끝, 들어옴 = t_enter 칸의 오른쪽 끝(그 번호에 출발해서 다음 번호에 도착)
             x0, x1 = t_leave + 1, t_enter + 1
@@ -162,17 +163,17 @@ def fig_rule_cases():
                     va='bottom' if y0 else 'top', color='#555555')
             ax.text(x1, y1 + (-0.45 if y0 else 0.42), f'{other} 들어옴\n(plan_t={t_enter})', ha='center', fontsize=8,
                     va='top' if y0 else 'bottom', color='#555555')
-        ax.set_xlim(-1.3, 8)
-        ax.set_ylim(-1.3, 3.0)
+        ax.set_xlim(-1.6, 8)
+        ax.set_ylim(-1.3, 3.3)
         ax.set_xticks(range(0, 8))
         ax.set_xlabel('계획 번호 t  (색칠 = 그 번호에 칸 c에 있음)', fontsize=9)
         ax.set_yticks([])
         for sp in ('left', 'right', 'top'):
             ax.spines[sp].set_visible(False)
         ax.set_title(title, fontsize=10.5)
-        ax.text(7.9, 2.95, verdict, ha='right', va='top', fontsize=9, color='#d62629',
+        ax.text(7.9, 3.25, verdict, ha='right', va='top', fontsize=9, color='#d62629',
                 bbox=dict(boxstyle='round,pad=0.3', fc='#fdeaea', ec='none'))
-    fig.suptitle('로봇 사이 약속 규칙: 동작 a가 칸 c를 떠나고, 다른 로봇의 동작 b가 c로 들어오고, a.plan_t ≤ b.plan_t → a → b',
+    fig.suptitle('로봇 사이 약속 규칙(모든 동작 쌍을 두 방향으로 검사): 동작 a가 칸 c를 떠나고, 다른 로봇의 동작 b가 c로 들어오고, a.plan_t ≤ b.plan_t → a → b',
                  fontsize=11.5, y=1.05)
     fig.tight_layout()
     save(fig, 'fig03_rule_cases')

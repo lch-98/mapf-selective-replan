@@ -19,6 +19,7 @@ source install/setup.bash
 > ```
 > `ROS_LOCALHOST_ONLY=1`은 CycloneDDS에서 노드가 많으면(이 launch는 25개 넘음) `Failed to find a free participant index`로 죽으므로 쓰지 말 것.
 > 8번(실제 로봇)은 Wi-Fi로 로봇과 통신해야 하므로 이 설정을 빼야 한다.
+> **이 Ubuntu 컴퓨터는 `~/.bashrc` 끝에 넣어 두었다(2026-12-17, "mapf-selective-replan: Gazebo 시뮬레이션용" 주석 아래).** 8번 때 그 줄을 `#`로 막고 새 터미널 + `ros2 daemon stop`.
 
 | 패키지 | 내용 | 상태 |
 |---|---|---|
