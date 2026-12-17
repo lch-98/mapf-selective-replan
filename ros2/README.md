@@ -9,6 +9,17 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
+> **로봇이 안 뜰 때(2026-12-17 겪음)**: launch 기록에 `Waiting for service /spawn_entity`만 반복되고 로봇이 안 나오면,
+> ROS 노드끼리 서로를 못 찾는 것이다(`ros2 node list`가 비어 있음). 이 컴퓨터는 CycloneDDS(`~/.bashrc`의 `RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`)를 쓰는데,
+> 기본 설정은 Wi-Fi 쪽 네트워크로 서로를 찾는다. 그래서 Wi-Fi 환경에 따라 같은 컴퓨터 안에서도 못 찾을 수 있다. **시뮬레이션은 컴퓨터 안(lo)으로만 통신하게** 하면 된다.
+> ROS를 쓰는 **모든 터미널**에서(또는 `~/.bashrc`에 한 번):
+> ```
+> export CYCLONEDDS_URI='<CycloneDDS><Domain><General><Interfaces><NetworkInterface name="lo" multicast="true"/></Interfaces></General></Domain></CycloneDDS>'
+> ros2 daemon stop   # 예전 설정으로 떠 있던 도우미 끄기(한 번)
+> ```
+> `ROS_LOCALHOST_ONLY=1`은 CycloneDDS에서 노드가 많으면(이 launch는 25개 넘음) `Failed to find a free participant index`로 죽으므로 쓰지 말 것.
+> 8번(실제 로봇)은 Wi-Fi로 로봇과 통신해야 하므로 이 설정을 빼야 한다.
+
 | 패키지 | 내용 | 상태 |
 |---|---|---|
 | `mapf_gazebo` | TurtleBot3 N대 launch, 시나리오 JSON → 월드, 점검·시나리오 스크립트 | 7-0, 7-1 |
