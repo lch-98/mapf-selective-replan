@@ -945,7 +945,9 @@ def fig_odom_flow():
 
 def fig_two_clocks():
     data = clock_samples()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.2))
+    fig = plt.figure(figsize=(14, 6.2))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1, 1.05], hspace=0.55, wspace=0.18)
+    ax1 = fig.add_subplot(gs[:, 0])
     cols = ['#1f78b5', '#d62629']
     for (name, rows), c in zip(data.items(), cols):
         w = [r[0] for r in rows]
@@ -957,38 +959,44 @@ def fig_two_clocks():
     ax1.plot([0, m], [0, m], color='#888888', ls='--', lw=1, label='RTF 1 (시뮬레이터 = 실제 시간)')
     ax1.set_xlabel('컴퓨터 시계(초, 녹화가 받은 시각)')
     ax1.set_ylabel('시뮬레이터 시계 /clock (초)')
-    ax1.legend(fontsize=9, loc='upper left')
+    ax1.legend(fontsize=8.5, loc='upper left')
     ax1.grid(alpha=0.3)
+    ax1.annotate('끝: 컴퓨터 81.4초에 시뮬레이터 78.5초(파랑)\n     컴퓨터 80.0초에 시뮬레이터 74.5초(빨강)\n→ 점선(같은 속도)보다 조금 아래 = 조금 느림', xy=(80, 74.5), xytext=(30, 12),
+                 fontsize=9, arrowprops=dict(arrowstyle='->', color='#555555'))
     ax1.set_title('(가) 7-6 녹화의 두 시계: 기울기 = RTF', fontsize=10.5, loc='left')
-    # (나) /clock 10 Hz vs 100 Hz에서 20 Hz 타이머
-    for k, (hz, y0, c) in enumerate([(10, 1.2, '#d62629'), (100, 0.0, '#1f78b5')]):
-        wall = [i * 0.001 for i in range(0, 401)]
+    # (나) /clock 10 Hz vs 100 Hz에서 "시뮬레이터 0.05초마다" 타이머
+    for k, (hz, c) in enumerate([(10, '#d62629'), (100, '#1f78b5')]):
+        ax = fig.add_subplot(gs[k, 1])
+        wall = [i * 0.001 for i in range(0, 381)]
         sim = [math.floor(t * hz + 1e-9) / hz for t in wall]
-        ax2.step(wall, [y0 + s * 2 for s in sim], where='post', color=c, lw=1.5)
+        ax.step(wall, sim, where='post', color=c, lw=1.8, label=f'노드가 아는 시뮬레이터 시각(/clock {hz} Hz)')
         fired, next_due = [], 0.05
         for t, s in zip(wall, sim):
             while s >= next_due - 1e-9:
-                fired.append((t, s))
+                fired.append((t, s, next_due))
                 next_due += 0.05
-        for j, (t, s) in enumerate(fired):
-            n_same = sum(1 for f in fired[:j] if abs(f[1] - s) < 1e-9)  # 같은 시각에 몰아서 돈 것은 위로 쌓아 그림
-            ax2.plot(t, y0 + s * 2 + 0.09 * n_same + 0.05, 'v', color='black', ms=7)
-            if n_same == 1:
-                ax2.text(t + 0.006, y0 + s * 2 + 0.2, '같은 시각 2번', fontsize=8, color='#d62629')
-        lab = (f'/clock {hz} Hz: 시각이 {1000 // hz} ms씩 뜀' +
-               ('\n→ 0.05초 타이머가 같은 시각에 두 번씩 몰아서 돎\n   (같은 시각 기록 두 줄, 제어는 사실상 10 Hz)' if hz == 10 else
-                '\n→ 0.05초마다 한 번씩 고르게(7-6 설정)'))
-        ax2.text(0.005, y0 + 0.95, lab, fontsize=9, color=c, va='top')
-    ax2.plot([], [], 'v', color='black', label='20 Hz 타이머가 도는 순간')
-    ax2.set_xlabel('컴퓨터 시계(초)')
-    ax2.set_yticks([])
-    ax2.set_ylabel('시뮬레이터 시각(위아래 두 경우를 나눠 그림)')
-    ax2.set_xlim(0, 0.38)
-    ax2.set_ylim(-0.1, 2.25)
-    ax2.legend(fontsize=9, loc='lower right')
-    ax2.set_title('(나) 시뮬레이터 시계를 따르는 타이머: /clock이 성기면? (31.22에서 겪음)', fontsize=10.5, loc='left')
+        for j, (t, s, due) in enumerate(fired):
+            n_same = sum(1 for f in fired[:j] if abs(f[1] - s) < 1e-9)
+            ax.plot(t + 0.006 * n_same, s + 0.03, 'v', color='black', ms=7)
+        if hz == 10:
+            ax.annotate('시각이 0 → 0.10으로 한 번에 뜀\n→ 0.05초 차례와 0.10초 차례가\n   둘 다 "시각 0.10"에 연달아 돎',
+                        xy=(0.1, 0.15), xytext=(0.008, 0.27), fontsize=8.5, color=c,
+                        arrowprops=dict(arrowstyle='->', color=c))
+            ax.set_title('(나-1) /clock 10 Hz(31.22 처음): 시각이 100 ms씩 뜀 → 타이머가 두 번씩 몰아서 돎',
+                         fontsize=10, loc='left')
+        else:
+            ax.annotate('시각이 10 ms씩 가니까\n0.05초 차례마다 한 번씩 고르게 돎', xy=(0.15, 0.18), xytext=(0.20, 0.04),
+                        fontsize=8.5, color=c, arrowprops=dict(arrowstyle='->', color=c))
+            ax.set_title('(나-2) /clock 100 Hz(7-6 설정): 시각이 10 ms씩 감 → 0.05초마다 한 번', fontsize=10, loc='left')
+            ax.set_xlabel('컴퓨터 시계(초)')
+        ax.plot([], [], 'v', color='black', label='"시뮬레이터 0.05초마다" 타이머가 도는 순간')
+        ax.set_ylabel('시뮬레이터 시각(초)', fontsize=9)
+        ax.set_xlim(0, 0.38)
+        ax.set_ylim(-0.02, 0.42)
+        ax.set_yticks([0, 0.1, 0.2, 0.3, 0.4])
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=8, loc='lower right' if hz == 10 else 'upper left')
     fig.suptitle('그림 34-20. 두 시계 — 컴퓨터 시계와 시뮬레이터 시계(/clock)', fontsize=12)
-    fig.tight_layout()
     save(fig, 'fig20_two_clocks')
 
 
@@ -1058,6 +1066,76 @@ def fig_scan_odom_time():
     save(fig, 'fig22_scan_odom_time')
 
 
+# 7-6 base s2 ours 녹화에서 꺼낸 실제 값(recv = 녹화가 받은 컴퓨터 시각, 첫 메시지 기준 ms). ROS 없이도 다시 그릴 수 있게 적어 둠.
+WAIT_EVENTS = [(0.0, 6, 'odom', 32.505), (4.0, 5, 'odom', 32.509), (7.0, 4, 'odom', 32.512), (11.0, 3, 'odom', 32.516),
+               (15.3, 2, 'odom', 32.520), (19.0, 1, 'odom', 32.524), (20.0, 1, 'scan', 32.524), (21.0, 2, 'scan', 32.525),
+               (22.0, 3, 'scan', 32.526), (22.8, 4, 'scan', 32.527), (23.5, 5, 'scan', 32.528), (24.4, 6, 'scan', 32.529),
+               (34.2, 6, 'odom', 32.539), (38.2, 5, 'odom', 32.543), (41.1, 4, 'odom', 32.546), (45.6, 3, 'odom', 32.550),
+               (49.4, 2, 'odom', 32.554), (53.4, 1, 'odom', 32.558)]
+ROBOT4_YAW = [(32.512, -30.838), (32.546, -33.741)]  # robot_4 odom(1행9열에서 제자리 회전 중), 도(°)
+
+
+def fig_scan_wait_example():
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5.4), gridspec_kw=dict(width_ratios=[1.45, 1]))
+    ts = 32.527
+    for t, rb, kind, st in WAIT_EVENTS:
+        y = 7 - rb
+        if kind == 'odom':
+            passed = st >= ts
+            ax1.plot([t, t], [y - 0.3, y + 0.3], color='#2ca02c' if passed else CA, lw=3)
+            ax1.text(t, y + 0.36, f'{st:.3f}', ha='center', fontsize=7.5, color='#2ca02c' if passed else CA)
+        else:
+            hl = rb == 4
+            ax1.plot(t, y, marker='D', color=CB, ms=9 if hl else 6, mec='black' if hl else CB)
+            if hl:
+                ax1.annotate(f'robot_4 스캔(stamp {st:.3f}) 도착\n→ 이 시각의 자세를 아직 모름 → 보관', xy=(t, y - 0.12),
+                             xytext=(23.5, -0.55), fontsize=8.5, color=CB, arrowprops=dict(arrowstyle='->', color=CB))
+    ax1.axvspan(22.8, 53.4, color='#ff7f0e', alpha=0.08)
+    ax1.text(38.1, 6.55, '보관(기다림) 30.6 ms', ha='center', fontsize=9, color='#c25a00')
+    ax1.axvline(53.4, color='#2ca02c', ls='--', lw=1.2)
+    ax1.text(53.9, -0.55, '6대 모두 32.527을 넘은 odom이 옴\n→ 다음 tick(20 Hz)에 처리', fontsize=8.5, color='#2ca02c', va='bottom')
+    ax1.set_yticks([7 - r for r in range(1, 7)])
+    ax1.set_yticklabels([f'robot_{r}' for r in range(1, 7)])
+    ax1.set_ylim(-0.7, 7.9)
+    ax1.set_xlim(-2, 72)
+    ax1.set_xlabel('실행기(녹화)가 받은 순서: 컴퓨터 시각(ms) — 칸 위 숫자 = 메시지의 stamp(시뮬레이터 초)')
+    ax1.plot([], [], color=CA, lw=3, label='odom (stamp < 32.527)')
+    ax1.plot([], [], color='#2ca02c', lw=3, label='odom (stamp ≥ 32.527: 스캔 시각을 넘음)')
+    ax1.plot([], [], 'D', color=CB, label='스캔')
+    ax1.legend(fontsize=8.5, loc='upper center', ncol=3)
+    ax1.set_title('(가) 실제 도착 순서(7-6 base s2 ours, 시뮬레이터 32.5초 무렵)', fontsize=10.5, loc='left')
+    # (나) 보간
+    (t0, y0), (t1, y1) = ROBOT4_YAW
+    u = (ts - t0) / (t1 - t0)
+    yi = y0 + u * (y1 - y0)
+    ax2.plot([t0, t1], [y0, y1], color=CA, lw=1.2, ls=':')
+    ax2.plot([t0, t1], [y0, y1], 'o', color=CA, ms=9)
+    ax2.text(t0, y0 + 0.25, f'odom {t0:.3f}\nyaw {y0:.2f}°', ha='center', fontsize=8.5, color=CA)
+    ax2.text(t1, y1 - 0.25, f'odom {t1:.3f}\nyaw {y1:.2f}°', ha='center', va='top', fontsize=8.5, color=CA)
+    ax2.axvline(ts, color=CB, lw=1.5)
+    ax2.text(ts + 0.0005, -34.9, f'스캔 시각 {ts:.3f}', color=CB, fontsize=8.5)
+    ax2.plot(ts, yi, 'o', color='#2ca02c', ms=10)
+    ax2.text(ts - 0.001, yi - 0.12, f'지금: 보간 {yi:.2f}°\nu = (32.527 - 32.512) ÷ 0.034 = {u:.2f}', fontsize=8.5,
+             color='#2ca02c', va='top', ha='right')
+    ax2.plot(ts, y0, 's', color='#d62629', ms=8)
+    ax2.text(ts + 0.0012, y0, '예전: 받은 순간의 최근 odom\n그대로 ' + f'{y0:.2f}°', fontsize=8.5, color='#d62629',
+             va='center')
+    d = abs(yi - y0)
+    ax2.annotate('', xy=(ts + 0.0003, yi), xytext=(ts + 0.0003, y0), arrowprops=dict(arrowstyle='<->', color='#555555'))
+    ax2.text(ts + 0.0012, (y0 + yi) / 2 + 0.05, f'차이 {d:.2f}° = {math.radians(d):.3f} rad\n→ 2 m 앞 점이 {math.radians(d) * 200:.1f} cm 옆에 찍힘',
+             fontsize=8.5, color='#555555', va='center')
+    ax2.set_xlim(32.508, 32.552)
+    ax2.set_ylim(-35.2, -29.8)
+    ax2.set_xlabel('stamp(시뮬레이터 초)')
+    ax2.set_ylabel('robot_4 방향 yaw(°)')
+    ax2.grid(alpha=0.3)
+    ax2.set_title('(나) 스캔 시각의 자세 = 앞뒤 odom 사이를 잇기(보간)', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-23. 스캔을 바로 쓰지 않고 기다리는 이유 — 실제 녹화의 한 장면(robot_4가 1행9열에서 제자리 회전 중)',
+                 fontsize=12)
+    fig.tight_layout()
+    save(fig, 'fig23_scan_wait_example')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -1081,4 +1159,5 @@ if __name__ == '__main__':
     fig_two_clocks()
     fig_odom_drift()
     fig_scan_odom_time()
+    fig_scan_wait_example()
     print('그림 저장:', HERE)
