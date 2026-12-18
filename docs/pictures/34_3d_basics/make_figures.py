@@ -1145,6 +1145,44 @@ def fig_who_reads_scan():
         'rankdir=TB; label="그림 34-25. 스캔은 누가 읽나 — 비상 정지는 로봇마다 각자, 장애물 발견은 실행기 한곳에서"; labelloc=t; fontsize=14;')
 
 
+def fig_covered():
+    # 53.4 ms(robot_1의 .558을 받은 직후) 순간: 로봇마다 받아 둔 odom 기록이 시뮬레이터 시각으로 어디까지 덮나
+    latest = {1: 32.558, 2: 32.554, 3: 32.550, 4: 32.546, 5: 32.543, 6: 32.539}
+    prev = {1: 32.524, 2: 32.520, 3: 32.516, 4: 32.512, 5: 32.509, 6: 32.505}
+    scans = {1: 32.524, 2: 32.525, 3: 32.526, 4: 32.527, 5: 32.528, 6: 32.529}
+    cov = min(latest.values())
+    fig, ax = plt.subplots(figsize=(13, 5.2))
+    ax.axvspan(32.500, cov, color='#2ca02c', alpha=0.08)
+    for rb in range(1, 7):
+        y = 7 - rb
+        ax.plot([32.500, latest[rb]], [y, y], color=CA, lw=7, alpha=0.35, solid_capstyle='butt')
+        ax.plot([prev[rb], latest[rb]], [y, y], 'o', color=CA, ms=7)
+        ax.text(latest[rb] + 0.0006, y, f'{latest[rb]:.3f}까지', va='center', fontsize=9, color=CA)
+        ax.plot(scans[rb], y, 'D', color=CB, ms=8, mec='black' if rb == 4 else CB)
+    ax.axvline(cov, color='#2ca02c', ls='--', lw=1.6)
+    ax.text(cov - 0.0004, 6.75, f'covered = {cov:.3f}\n= 여섯 막대 끝 중 가장 짧은 곳(robot_6)', ha='right', va='bottom', fontsize=9.5,
+            color='#2ca02c')
+    ax.text(32.5005, 0.35, '초록 칠: 6대 모두 기록이 있는 구간\n→ 여기에 찍힌 스캔(◆ 6장)은 6대 모두 앞뒤 odom이 있어 보간 가능 → 처리',
+            fontsize=9.5, color='#2ca02c', va='center')
+    ex = 32.545
+    ax.axvline(ex, color='#d62629', ls=':', lw=1.4)
+    ax.text(ex + 0.0004, 0.35, f'만약 {ex:.3f}에 찍힌 스캔이 있다면:\nrobot_6 기록이 {cov:.3f}까지뿐 → 아직 보간 못 함 → 기다림',
+            fontsize=9, color='#d62629', va='center')
+    ax.set_yticks([7 - r for r in range(1, 7)])
+    ax.set_yticklabels([f'robot_{r}' for r in range(1, 7)])
+    ax.set_ylim(-0.2, 7.4)
+    ax.set_xlim(32.500, 32.566)
+    ax.set_xlabel('찍힌 때(stamp, 시뮬레이터 초)')
+    ax.plot([], [], color=CA, lw=7, alpha=0.35, label='받아 둔 odom 기록이 덮는 구간(막대 끝 = 가장 최근 odom)')
+    ax.plot([], [], 'o', color=CA, label='odom(스캔 앞 것과 가장 최근 것만 표시)')
+    ax.plot([], [], 'D', color=CB, label='스캔(찍힌 때)')
+    ax.legend(fontsize=8.5, loc='upper center', bbox_to_anchor=(0.5, -0.12), ncol=3)
+    ax.set_title('그림 34-26. robot_1의 .558을 받은 직후(53.4 ms): 로봇마다 기록이 어디까지 있나 — covered = 가장 짧은 막대의 끝',
+                 fontsize=11.5)
+    fig.tight_layout()
+    save(fig, 'fig26_covered')
+
+
 # 7-6 base s2 ours 녹화에서 꺼낸 실제 값(recv = 녹화가 받은 컴퓨터 시각, 첫 메시지 기준 ms). ROS 없이도 다시 그릴 수 있게 적어 둠.
 WAIT_EVENTS = [(0.0, 6, 'odom', 32.505), (4.0, 5, 'odom', 32.509), (7.0, 4, 'odom', 32.512), (11.0, 3, 'odom', 32.516),
                (15.3, 2, 'odom', 32.520), (19.0, 1, 'odom', 32.524), (20.0, 1, 'scan', 32.524), (21.0, 2, 'scan', 32.525),
@@ -1241,4 +1279,5 @@ if __name__ == '__main__':
     fig_scan_wait_example()
     fig_physics_steps()
     fig_who_reads_scan()
+    fig_covered()
     print('그림 저장:', HERE)
