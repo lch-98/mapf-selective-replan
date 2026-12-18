@@ -1066,6 +1066,85 @@ def fig_scan_odom_time():
     save(fig, 'fig22_scan_odom_time')
 
 
+def fig_physics_steps():
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(13, 5.0), gridspec_kw=dict(height_ratios=[1, 1.25]))
+    # (가) 0~10 ms 확대: 물리 스텝 = 1 ms마다 한 장
+    for k in range(0, 11):
+        ax1.add_patch(Rectangle((k - 0.4, 0.2), 0.8, 0.6, fc='#eaf2fb', ec=CA, lw=1))
+        ax1.text(k, 0.5, f'{k}', ha='center', va='center', fontsize=9)
+    ax1.text(5, 1.15, '물리 엔진: 1 ms마다 "1 ms 뒤 모든 물체의 위치·속도"를 한 번 계산 = 물리 스텝 한 번(그림 한 장)', ha='center',
+             fontsize=9.5)
+    ax1.text(5, -0.25, '그 사이(예: 2.5 ms)의 모습은 계산하지 않는다 → 무엇이든 "몇 번째 장"에서만 일어날 수 있다',
+             ha='center', fontsize=9, color='#555555')
+    ax1.set_xlim(-0.8, 10.8)
+    ax1.set_ylim(-0.5, 1.4)
+    ax1.axis('off')
+    ax1.set_title('(가) 물리 스텝 = 플립북의 한 장(1 ms) — 0~10 ms 확대', fontsize=10.5, loc='left')
+    # (나) odom: 33.3 ms마다 내고 싶지만 1 ms 장 단위로만 → 34 ms마다
+    for k in range(0, 106):
+        ax2.plot([k, k], [0, 0.25], color='#bbbbbb', lw=0.8)
+    want = [100 / 3 * i for i in range(1, 4)]
+    last = 0
+    got = []
+    for k in range(1, 106):
+        if k - last >= 100 / 3 - 1e-9:
+            got.append(k)
+            last = k
+    for w in want:
+        ax2.plot([w, w], [0.35, 0.9], color='#999999', ls='--', lw=1.2)
+        ax2.text(w, 0.95, f'{w:.1f} ms', ha='center', fontsize=8.5, color='#777777')
+    prev = 0
+    for g_ in got:
+        ax2.plot([g_, g_], [-0.05, 0.6], color='#2ca02c', lw=3)
+        ax2.text(g_ + 0.6, 0.45, f'{g_} ms', fontsize=9, color='#2ca02c')
+        ax2.annotate('', xy=(g_, -0.25), xytext=(prev, -0.25), arrowprops=dict(arrowstyle='<->', color='#2ca02c'))
+        ax2.text((g_ + prev) / 2, -0.42, f'{g_ - prev} ms', ha='center', va='top', fontsize=9, color='#2ca02c')
+        prev = g_
+    ax2.text(0, 1.25, '플러그인은 장마다 "지난번 낸 뒤 33.3 ms 지났나?"를 본다. 33번째 장 = 33 ms → 아직(33 < 33.3). 34번째 장 = 34 ms → 지남 → 냄. 다시 0부터 셈.',
+             fontsize=9)
+    ax2.plot([], [], color='#999999', ls='--', label='정확히 30 Hz라면 낼 때(33.3 ms마다)')
+    ax2.plot([], [], color='#2ca02c', lw=3, label='실제로 낸 때(34 ms마다 = 29.4 Hz)')
+    ax2.plot([], [], color='#bbbbbb', label='물리 스텝(1 ms마다 한 장)')
+    ax2.legend(fontsize=8.5, loc='lower left', bbox_to_anchor=(0.0, 0.5))
+    ax2.set_xlim(-2, 108)
+    ax2.set_ylim(-0.7, 1.45)
+    ax2.set_yticks([])
+    for sp in ('left', 'right', 'top'):
+        ax2.spines[sp].set_visible(False)
+    ax2.set_xlabel('시뮬레이터 시각(ms)')
+    ax2.set_title('(나) odom은 "33.3 ms마다" 내고 싶지만, 장(1 ms) 단위로만 낼 수 있어 34 ms마다 나온다', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-24. 물리 스텝(1 ms)과 odom이 34 ms마다 나오는 이유', fontsize=12)
+    fig.tight_layout()
+    save(fig, 'fig24_physics_steps')
+
+
+def fig_who_reads_scan():
+    body = [
+        'subgraph cluster_robots { label="로봇마다 따로 (각자)"; fontsize=13; style="rounded"; color="#1f78b5";',
+        node('r1', 'robot_1\nLiDAR 스캔(200 ms마다)\nodom(34 ms마다)', C_ROS),
+        node('dots', '… robot_2, 3, 5 …', '#ffffff'),
+        node('r4', 'robot_4\nLiDAR 스캔(200 ms마다)\nodom(34 ms마다)', C_ROS),
+        node('r6', 'robot_6\nLiDAR 스캔(200 ms마다)\nodom(34 ms마다)', C_ROS),
+        node('fol', 'robot_4의 cell_follower (로봇마다 하나)\n비상 정지: 내 스캔의 정면 0.25 m 안만 봄\n로봇 기준이라 자세가 필요 없음 → 기다리지 않고 바로', C_EXEC),
+        '{ rank=same; r1; dots; r4; r6; }',
+        '}',
+        'subgraph cluster_exec { label="실행기 하나 (6대 것을 한곳에서) — 장애물 발견"; labelloc=b; fontsize=13; style="rounded"; color="#d62629";',
+        node('box', '① 스캔 보관함\n6대 스캔이 도착 순서대로 줄 섬', C_DATA),
+        node('hist', '로봇마다 최근 3초 odom 기록', C_DATA),
+        node('one', '② 스캔 하나 처리 (scan_one)\n· 찍은 로봇의 그 순간 자세 → 점을 지도 위에 놓음\n· 다른 5대의 그 순간 자세 → 로봇 몸에 맞은 점 버림', C_EXEC),
+        node('conf', '③ 확정기 하나\n여러 로봇이 본 것을 칸마다 합쳐\n시간 순서대로 셈 → 확정 → 재계획', C_EXEC),
+        '{ rank=same; box; hist; }',
+        '}',
+        edge('r1', 'box', '스캔'), edge('r4', 'box'), edge('r6', 'box'),
+        edge('r1', 'hist', 'odom', style='dashed'), edge('r4', 'hist', style='dashed'), edge('r6', 'hist', style='dashed'),
+        edge('box', 'one', '맨 앞 스캔: 6대 모두의 odom이\n찍은 시각을 넘었으면 꺼냄'), edge('hist', 'one', '앞뒤 odom 보간', style='dashed'),
+        edge('one', 'conf'),
+        edge('r4', 'fol', '내 스캔만', color='#888888', constraint='false'),
+    ]
+    dot('fig25_who_reads_scan', '\n'.join(body),
+        'rankdir=TB; label="그림 34-25. 스캔은 누가 읽나 — 비상 정지는 로봇마다 각자, 장애물 발견은 실행기 한곳에서"; labelloc=t; fontsize=14;')
+
+
 # 7-6 base s2 ours 녹화에서 꺼낸 실제 값(recv = 녹화가 받은 컴퓨터 시각, 첫 메시지 기준 ms). ROS 없이도 다시 그릴 수 있게 적어 둠.
 WAIT_EVENTS = [(0.0, 6, 'odom', 32.505), (4.0, 5, 'odom', 32.509), (7.0, 4, 'odom', 32.512), (11.0, 3, 'odom', 32.516),
                (15.3, 2, 'odom', 32.520), (19.0, 1, 'odom', 32.524), (20.0, 1, 'scan', 32.524), (21.0, 2, 'scan', 32.525),
@@ -1160,4 +1239,6 @@ if __name__ == '__main__':
     fig_odom_drift()
     fig_scan_odom_time()
     fig_scan_wait_example()
+    fig_physics_steps()
+    fig_who_reads_scan()
     print('그림 저장:', HERE)
