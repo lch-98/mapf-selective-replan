@@ -814,6 +814,69 @@ def fig_cancel_flow():
     save(fig, 'fig17_cancel_flow')
 
 
+def fig_carry_meaning():
+    """사용자 예: 0행0열 → 0행1열 → 0행2열(10×10, x 0.25 → 0.75 → 1.25 m, y 4.75 m). carry = 다음 칸 길이."""
+    p = fst.Params(max_linear=0.22, max_angular=1.38)
+    centers = [(0.25, 4.75), (0.75, 4.75), (1.25, 4.75)]
+    runs = {pt: fst.simulate_path((0.25, 4.75, 0.0), centers, p, pt) for pt in (False, True)}
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 7.6), gridspec_kw={'height_ratios': [1.15, 1]})
+    # (가) 숫자 줄
+    for c in range(3):
+        ax1.add_patch(Rectangle((0.5 * c, 0.0), 0.5, 0.5, fill=False, ec='#999999', lw=1.2))
+        ax1.text(0.5 * c + 0.25, 0.47, f'0행{c}열', ha='center', va='top', fontsize=10, color='#666666')
+        ax1.plot(0.5 * c + 0.25, 0.25, '+', color='#999999', ms=12, mew=1.5)
+        ax1.text(0.5 * c + 0.25, 0.03, f'중심 x = {0.5 * c + 0.25:.2f}', ha='center', va='bottom', fontsize=8.5, color='#666666')
+    rx = 0.45
+    _robot_top(ax1, rx, 0.25, 0.0, scale=0.55, color='#1f78b5')
+    ax1.text(rx, 0.31, '로봇 x = 0.45', ha='center', va='bottom', fontsize=8.5, color='#1f78b5')
+
+    def span(x0, x1, y, color, lw=2.2):
+        ax1.annotate('', xy=(x1, y), xytext=(x0, y), arrowprops=dict(arrowstyle='<->', color=color, lw=lw))
+
+    span(rx, 0.75, -0.16, CA)
+    ax1.text(rx - 0.03, -0.16, 'along = 0.30\n(지금 동작 a의 목표 =\n0행1열 중심까지)', ha='right', va='center', fontsize=9.5, color=CA)
+    span(0.75, 1.25, -0.16, CB)
+    ax1.text(1.28, -0.16, 'carry = 0.50\n(미리 받은 다음 동작 b = 0행1열 → 0행2열의 길이\n= 0행1열 중심에 닿은 뒤 더 갈 거리)', ha='left', va='center', fontsize=9.5, color=CB)
+    span(rx, 1.25, -0.42, '#333333')
+    ax1.text(0.85, -0.47, 'along + carry = 0.80 = 실제로 설 곳(0행2열 중심)까지 남은 거리 → 속도는 이 값으로 정함',
+             ha='center', va='top', fontsize=9.5, color='#333333')
+    ax1.text(0.85, 0.74, 'carry는 "중심을 얼마나 넘어가나(예: 0.1 m)"가 아니다.\n넘어간 뒤 다음 칸 중심까지 이어지는 길이(늘 0.5 m)이고, 로봇은 0행2열 중심에서 선다.',
+             ha='center', fontsize=9.5, color='#d62629')
+    ax1.set_xlim(-0.45, 2.15)
+    ax1.set_ylim(-0.62, 0.92)
+    ax1.set_aspect('equal')
+    ax1.axis('off')
+    ax1.set_title('(가) 칸 두 개를 곧게 가는 중, a를 하는 동안 b를 미리 받아 둠', fontsize=10.5, loc='left')
+    # (나) 위치별 속도
+    styles = {False: ('#d62629', ':', '칸마다 섬(carry 늘 0)'), True: (CA, '-', '곧게 지나가기(a 동안 carry 0.5, b 동안 0)')}
+    for pt, (log, done_t) in runs.items():
+        col, ls, lab = styles[pt]
+        xs = [r[1] for r in log]
+        vs = [r[4] for r in log]
+        ax2.plot(xs, vs, color=col, ls=ls, lw=2, label=f'{lab}: {done_t[-1]:.1f}초')
+        for td in done_t:
+            r = min(log, key=lambda q: abs(q[0] - td))
+            ax2.plot(r[1], r[4], 'o', color=col, ms=6)
+    for xc in (0.25, 0.75, 1.25):
+        ax2.axvline(xc, color='#bbbbbb', lw=1, zorder=0)
+    d = 0.22 / p.k_dist
+    for xc in (0.75, 1.25):
+        ax2.annotate(f'중심 {d:.3f} m 앞부터\n줄이기 시작', xy=(xc - d, 0.22), xytext=(xc - d - 0.13, 0.12), fontsize=8.5,
+                     color='#d62629', arrowprops=dict(arrowstyle='->', color='#d62629'))
+    ax2.text(0.76, 0.232, 'carry 0.5 → 1.2 × (along + 0.5) ≥ 0.6 → 0.22로 묶임: 안 줄임', fontsize=8.5, color=CA)
+    ax2.text(0.66, 0.03, 'a 끝(DONE)\n칸마다 섬: 3.9 mm 앞에서 섬\n지나가기: 중심을 넘는 순간', fontsize=8, ha='right', color='#555555')
+    ax2.set_xlabel('로봇 x (m)  — 0행0열 중심 0.25, 0행1열 중심 0.75, 0행2열 중심 1.25')
+    ax2.set_ylabel('앞으로 가는 속도 v (m/s)')
+    ax2.set_xlim(0.2, 1.32)
+    ax2.set_ylim(-0.005, 0.27)
+    ax2.grid(alpha=0.3)
+    ax2.legend(fontsize=9, loc='upper center', bbox_to_anchor=(0.5, -0.16), ncol=2)
+    ax2.set_title('(나) 위치별 속도(장난감, 최고 0.22 m/s). 점 = 동작이 끝난(DONE) 곳', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-18. carry의 뜻: 0행0열 → 0행1열 → 0행2열', fontsize=12)
+    fig.tight_layout()
+    save(fig, 'fig18_carry_meaning')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -832,4 +895,5 @@ if __name__ == '__main__':
     fig_cross_fix()
     fig_pass_through()
     fig_cancel_flow()
+    fig_carry_meaning()
     print('그림 저장:', HERE)
