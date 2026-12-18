@@ -807,6 +807,29 @@ ADG는 기다림을 버리고 약속만 남긴다(34.1.3). 기다리게 했던 �
 - 0행1열 중심을 넘는 순간 a가 끝나고 b가 시작된다. b 뒤에 받은 동작이 없으면 b의 carry는 0이다. 그래서 b는 평소처럼 0행2열 중심 0.183 m 앞(x ≈ 1.07)부터 줄여서 선다.
 - 정리하면, carry는 follower에게 "**지금 목표(0.75)가 아니라 그 0.5 m 뒤(1.25)에서 서면 된다**"를 알려 주는 숫자다.
 
+**carry가 0.6이면 1.35에서 서나? → 아니다.** 두 가지 이유가 있다.
+1. **carry는 0.5 말고는 나올 수 없다.** carry = b의 길이 = b의 출발 칸 중심과 도착 칸 중심 사이 거리다([follower_control.cpp:22](../ros2/mapf_exec/src/follower_control.cpp#L22) `segment_length`).
+   계획의 이동은 늘 옆 칸 하나이고, 실행기는 칸 중심 좌표(34.2.1 `cell_center`)를 보낸다. 그래서 길이는 늘 칸 크기 0.5 m다.
+   곧게 이어지는지(`continues_straight`, [:24](../ros2/mapf_exec/src/follower_control.cpp#L24))도 좌표로 본다. 두 가지를 확인한다.
+   - b의 출발점이 a의 도착점과 1 cm 안에서 같은가.
+   - 방향이 1° 안에서 같은가.
+2. **서는 곳은 carry가 정하지 않는다.** carry는 a를 하는 **동안의 속도**에만 쓰인다. 0행1열 중심을 넘으면 a가 끝나고 b가 시작된다. 그때부터는 b의 목표 좌표(1.25)까지의 along으로 계산하므로 1.25에서 선다.
+
+장난감으로 a 동안의 carry를 일부러 바꿔 보면 다음과 같다(`--example carry`).
+
+| a 동안 carry | 0행1열 중심을 지날 때 속도 | 선 곳 x | 걸린 시간 |
+|---|---|---|---|
+| 0.50 (실제 값) | 0.220 m/s | 1.2455 | 6.20초 |
+| 0.60 | 0.220 m/s | 1.2455 | 6.20초 |
+| 0.30 | 0.220 m/s | 1.2455 | 6.20초 |
+| 0.10 | 0.124 m/s | 1.2454 | 6.35초 |
+| 0.02 | 0.030 m/s | 1.2464 | 7.45초 |
+
+- 서는 곳은 늘 1.25 근처다(설 때 허용 5 mm 안).
+- carry가 바꾸는 것은 **0행1열 중심을 지날 때의 속도**뿐이다.
+- carry가 최고 속도 ÷ 1.2 = 0.183 m 이상이면 최고 속도로 지난다. 그래서 0.5든 0.6이든 결과가 똑같다.
+- 실제 코드에서 carry의 값이 하는 일은 사실상 "0이냐 아니냐"다.
+
 ![그림 34-18 carry의 뜻](pictures/34_3d_basics/fig18_carry_meaning.png)
 
 그림 34-18 (나)를 보면 차이가 보인다.
@@ -940,6 +963,7 @@ carry는 **follower 안에서만** 쓰는 숫자다. 실행기·ADG는 carry를 
 ```
 python3 tools/study_3d/follow_step_toy.py --example straight8              # 곧게 8칸: 칸마다 섬 vs 곧게 지나가기, 칸마다 DONE 간격
 python3 tools/study_3d/follow_step_toy.py --example straight8 --vmax 0.12  # 느린 로봇이면 얼마나 줄어드나?
+python3 tools/study_3d/follow_step_toy.py --example carry                  # carry 값을 일부러 바꿔 봄: 서는 곳은 그대로, 지날 때 속도만 달라짐(34.4.3-1)
 python3 tools/study_3d/follow_step_toy.py --selftest                       # 두 칸 이어 가기 gtest 포함
 ```
 

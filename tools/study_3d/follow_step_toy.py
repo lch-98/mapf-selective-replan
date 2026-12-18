@@ -12,6 +12,7 @@ Gazebo의 실제 바퀴·마찰은 없으므로, 실제 기록과 비슷하지�
   python3 tools/study_3d/follow_step_toy.py --example offset --k-cross 0   # 옆 오차 고치기를 끄면?
   python3 tools/study_3d/follow_step_toy.py --yaw0 180 --vmax 0.22 --wmax 1.5   # 뒤돌아 가기, 빠른 로봇
   python3 tools/study_3d/follow_step_toy.py --example straight8  # 곧게 8칸: 칸마다 서기 vs 곧게 지나가기(34.4)
+  python3 tools/study_3d/follow_step_toy.py --example carry      # carry 값을 일부러 바꿔 봄: 서는 곳은 그대로, 속도만 달라짐(34.4.3-1)
   python3 tools/study_3d/follow_step_toy.py --selftest           # C++ gtest와 같은 답이 나오는지
 """
 import argparse
@@ -197,9 +198,35 @@ def selftest():
     print('selftest 통과: C++ gtest(test_follower_control.cpp)의 기대값과 같다')
 
 
+def carry_values(p, values=(0.5, 0.6, 0.3, 0.1, 0.02)):
+    """0행0열 → 0행1열(a) → 0행2열(b), 동쪽 곧게. a를 하는 동안 carry를 일부러 다른 값으로 줘 본다(34.4.3-1).
+    실제 cell_follower는 carry = b의 길이(칸 중심 사이 = 늘 0.5 m)만 쓴다. 서는 곳은 b의 목표 좌표가 정한다."""
+    segs = [((0.25, 4.75), (0.75, 4.75)), ((0.75, 4.75), (1.25, 4.75))]
+    print('0행0열(x 0.25) → 0행1열(x 0.75) → 0행2열(x 1.25), a 동안만 carry를 바꿔 봄(b 동안은 0), 최고 %.2f m/s' % p.max_linear)
+    for carry_a in values:
+        pose, v, phase, k, t, v_pass = (0.25, 4.75, 0.0), 0.0, 'drive', 0, 0.0, None
+        while k < 2 and t < 60:
+            c = carry_a if k == 0 else 0.0
+            vc, wc, phase = follow_step(pose, *segs[k], phase, p, c)
+            if phase == 'done':
+                if k == 0:
+                    v_pass = v
+                k, phase = k + 1, 'drive'
+                if k < 2:
+                    continue
+                break
+            v = 0.0 if (vc == 0.0 and wc == 0.0) else v + clamp(vc - v, -LIN_ACCEL * DT, LIN_ACCEL * DT)
+            pose = (pose[0] + v * DT, pose[1], pose[2])
+            t += DT
+        note = '(실제로 쓰는 값)' if carry_a == 0.5 else ''
+        print(f'  carry = {carry_a:4.2f}{note:12s}: 0행1열 중심을 {v_pass:.3f} m/s로 지남, 선 곳 x = {pose[0]:.4f}, {t:.2f}초')
+    print(f'  → 서는 곳은 늘 0행2열 중심(1.25) 근처: carry가 아니라 b의 목표 좌표가 정한다.')
+    print(f'  → carry가 최고속도 ÷ 1.2 = {p.max_linear / p.k_dist:.3f} m 이상이면 중심을 최고 속도로 지난다(0.5든 0.6이든 같음).')
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--example', choices=['robot4', 'offset', 'straight8'], default='robot4')
+    ap.add_argument('--example', choices=['robot4', 'offset', 'straight8', 'carry'], default='robot4')
     ap.add_argument('--vmax', type=float)
     ap.add_argument('--wmax', type=float)
     ap.add_argument('--yaw0', type=float, help='출발 방향(°)')
@@ -220,6 +247,9 @@ def main():
             log, done_t = simulate_path((2.75, 4.75, math.pi), centers, p, pt)
             gaps = [b - a_ for a_, b in zip([0.0] + done_t, done_t)]
             print(f"  {'곧게 지나가기' if pt else '칸마다 섬   '}: 다 가는 데 {done_t[-1]:5.2f}초 | 칸마다 DONE 간격 " + ' '.join(f'{g:.2f}' for g in gaps))
+        return
+    if a.example == 'carry':
+        carry_values(Params(max_linear=a.vmax or 0.22, max_angular=a.wmax or 1.38))
         return
     if a.example == 'robot4':
         # 7-6 s2 robot_4: 0행6열 (3.25, 4.75) → 1행6열 (3.25, 4.25), 처음 동쪽(0°)을 봄, 최고 0.15 m/s · 1.48 rad/s
