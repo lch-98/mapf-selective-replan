@@ -877,6 +877,187 @@ def fig_carry_meaning():
     save(fig, 'fig18_carry_meaning')
 
 
+# ── 34.5 odom과 시뮬레이션 시간 ──
+CLOCK_RUNS = {'7-6 base s2 ours (보통)': 'ros2/results/7_6/base/corridor10_r6_s2_ob1_ours/bag',
+              '7-6 twait0 s13 full (60번 중 가장 느림)': 'ros2/results/7_6/twait0/corridor10_r6_s13_ob1_full/bag'}
+CLOCK_CSV = HERE / 'clock_samples.csv'  # 녹화(bag)는 git에 없으므로 /clock 표본을 여기 남김(0.5초마다 한 줄)
+
+
+def clock_samples():
+    """녹화의 /clock: (받은 컴퓨터 시각, 시뮬레이터 시각). 녹화가 있으면 CSV를 새로 만들고, 없으면 CSV를 읽는다."""
+    try:  # ROS 환경(source /opt/ros/humble/setup.bash)이 없으면 CSV만 읽는다
+        import rosbag2_py
+        from rclpy.serialization import deserialize_message
+        from rosgraph_msgs.msg import Clock
+        have_ros = True
+    except ImportError:
+        have_ros = False
+    if have_ros and all((ROOT / p).exists() for p in CLOCK_RUNS.values()):
+        rows = []
+        for name, p in CLOCK_RUNS.items():
+            rd = rosbag2_py.SequentialReader()
+            rd.open(rosbag2_py.StorageOptions(uri=str(ROOT / p), storage_id='sqlite3'), rosbag2_py.ConverterOptions('cdr', 'cdr'))
+            rd.set_filter(rosbag2_py.StorageFilter(topics=['/clock']))
+            w0, last = None, -1.0
+            while rd.has_next():
+                _, data, ts = rd.read_next()
+                m = deserialize_message(data, Clock)
+                w, sim = ts * 1e-9, m.clock.sec + m.clock.nanosec * 1e-9
+                w0 = w if w0 is None else w0
+                if sim - last >= 0.5 - 1e-9:
+                    rows.append((name, w - w0, sim))
+                    last = sim
+        with open(CLOCK_CSV, 'w') as f:
+            f.write('run,wall_s,sim_s\n' + ''.join(f'{n},{w:.4f},{s:.3f}\n' for n, w, s in rows))
+    out = {}
+    for line in CLOCK_CSV.read_text().splitlines()[1:]:
+        n, w, s = line.split(',')
+        out.setdefault(n, []).append((float(w), float(s)))
+    return out
+
+
+def fig_odom_flow():
+    g = HEAD
+    body = [
+        'subgraph cluster_sim { label="7번 Gazebo (지금)"; fontsize=13; style="rounded"; color="#1f78b5";',
+        node('phys', 'Gazebo 물리\n1 ms마다 한 걸음\n(로봇의 실제 위치를 앎)', C_ROS),
+        node('plug', 'diff drive 플러그인\n① cmd_vel → 바퀴 돌리기\n② 실제 위치를 odom으로 냄', C_ROS),
+        node('odom', '/robot_i/odom\n약 30 Hz (34 ms마다)\n= 정답 위치(오차 0)', C_DATA),
+        node('clock', '/clock\n100 Hz (10 ms씩)\n시뮬레이터 시각', C_DATA),
+        '}',
+        'subgraph cluster_real { label="8번 실제 로봇 (나중)"; fontsize=13; style="rounded,dashed"; color="#d62629";',
+        node('enc', '바퀴 엔코더 + IMU\n(OpenCR 보드)', '#f3f3f3'),
+        node('rodom', 'odom = 바퀴 회전수를\n명목 제원으로 더한 값\n→ 조금씩 어긋남(쌓임)', C_BAD),
+        node('loc', '위치 추정으로 다시 맞춤\n(LiDAR+지도, 바닥 마커 …\n31.8, 아직 정하지 않음)', '#f3f3f3'),
+        node('wall', '/clock 없음\n컴퓨터 시계\n(use_sim_time = false)', '#f3f3f3'),
+        '}',
+        node('fol', 'cell_follower (로봇마다)\n가장 최근 odom 하나로\n20 Hz follow_step', C_EXEC),
+        node('exe', 'mapf_executive\n로봇마다 최근 3초 odom\n(기록·RViz·스캔 보간)', C_EXEC),
+        node('timers', '모든 노드: use_sim_time = true\n타이머·now()가 /clock을 따름', '#eeeeee'),
+        edge('phys', 'plug'), edge('plug', 'odom'), edge('phys', 'clock'),
+        edge('odom', 'fol'), edge('odom', 'exe'), edge('fol', 'plug', 'cmd_vel (v, ω)', style='dashed', constraint='false'),
+        edge('clock', 'timers', style='dashed'),
+        edge('enc', 'rodom'), edge('rodom', 'loc'), edge('loc', 'fol', style='dashed', color='#d62629'),
+        edge('loc', 'exe', style='dashed', color='#d62629'),
+    ]
+    dot('fig19_odom_flow', '\n'.join(body), 'rankdir=TB; label="그림 34-19. 위치(odom)와 시계가 오는 길"; labelloc=t; fontsize=14;')
+
+
+def fig_two_clocks():
+    data = clock_samples()
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.2))
+    cols = ['#1f78b5', '#d62629']
+    for (name, rows), c in zip(data.items(), cols):
+        w = [r[0] for r in rows]
+        s = [r[1] - rows[0][1] for r in rows]
+        k5 = next(i for i, v in enumerate(s) if v >= 5.0)  # 처음 몇 초는 로봇을 띄우느라 느림 → 5초 뒤부터 잼
+        rtf = (s[-1] - s[k5]) / (w[-1] - w[k5])
+        ax1.plot(w, s, color=c, lw=2, label=f'{name}: RTF {rtf:.2f} (시뮬레이터 5초 뒤부터)')
+    m = max(r[0] for rows in data.values() for r in rows)
+    ax1.plot([0, m], [0, m], color='#888888', ls='--', lw=1, label='RTF 1 (시뮬레이터 = 실제 시간)')
+    ax1.set_xlabel('컴퓨터 시계(초, 녹화가 받은 시각)')
+    ax1.set_ylabel('시뮬레이터 시계 /clock (초)')
+    ax1.legend(fontsize=9, loc='upper left')
+    ax1.grid(alpha=0.3)
+    ax1.set_title('(가) 7-6 녹화의 두 시계: 기울기 = RTF', fontsize=10.5, loc='left')
+    # (나) /clock 10 Hz vs 100 Hz에서 20 Hz 타이머
+    for k, (hz, y0, c) in enumerate([(10, 1.2, '#d62629'), (100, 0.0, '#1f78b5')]):
+        wall = [i * 0.001 for i in range(0, 401)]
+        sim = [math.floor(t * hz + 1e-9) / hz for t in wall]
+        ax2.step(wall, [y0 + s * 2 for s in sim], where='post', color=c, lw=1.5)
+        fired, next_due = [], 0.05
+        for t, s in zip(wall, sim):
+            while s >= next_due - 1e-9:
+                fired.append((t, s))
+                next_due += 0.05
+        for j, (t, s) in enumerate(fired):
+            n_same = sum(1 for f in fired[:j] if abs(f[1] - s) < 1e-9)  # 같은 시각에 몰아서 돈 것은 위로 쌓아 그림
+            ax2.plot(t, y0 + s * 2 + 0.09 * n_same + 0.05, 'v', color='black', ms=7)
+            if n_same == 1:
+                ax2.text(t + 0.006, y0 + s * 2 + 0.2, '같은 시각 2번', fontsize=8, color='#d62629')
+        lab = (f'/clock {hz} Hz: 시각이 {1000 // hz} ms씩 뜀' +
+               ('\n→ 0.05초 타이머가 같은 시각에 두 번씩 몰아서 돎\n   (같은 시각 기록 두 줄, 제어는 사실상 10 Hz)' if hz == 10 else
+                '\n→ 0.05초마다 한 번씩 고르게(7-6 설정)'))
+        ax2.text(0.005, y0 + 0.95, lab, fontsize=9, color=c, va='top')
+    ax2.plot([], [], 'v', color='black', label='20 Hz 타이머가 도는 순간')
+    ax2.set_xlabel('컴퓨터 시계(초)')
+    ax2.set_yticks([])
+    ax2.set_ylabel('시뮬레이터 시각(위아래 두 경우를 나눠 그림)')
+    ax2.set_xlim(0, 0.38)
+    ax2.set_ylim(-0.1, 2.25)
+    ax2.legend(fontsize=9, loc='lower right')
+    ax2.set_title('(나) 시뮬레이터 시계를 따르는 타이머: /clock이 성기면? (31.22에서 겪음)', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-20. 두 시계 — 컴퓨터 시계와 시뮬레이터 시계(/clock)', fontsize=12)
+    fig.tight_layout()
+    save(fig, 'fig20_two_clocks')
+
+
+def fig_odom_drift():
+    import odom_toy as ot
+    cases = [('Gazebo(7번): odom = 실제', dict()), ('오른 바퀴 반지름 0.1 mm 큼(0.3%)', dict(right=1.003)),
+             ('바퀴 사이 3% 넓음', dict(track=1.03)), ('미끄러짐 평균 1.6%', dict(slip=0.02))]
+    fig, axes = plt.subplots(1, 4, figsize=(17, 5.0))
+    lap = ot.square_loop()
+    for ax, (title, kw) in zip(axes, cases):
+        per_lap, log = ot.run(laps=2, **kw)
+        for r in range(0, 7):
+            for c in range(0, 7):
+                x, y = ot.cell_center(r, c)
+                ax.add_patch(Rectangle((x - 0.25, y - 0.25), 0.5, 0.5, fill=False, ec='#dddddd', lw=0.8))
+        ax.plot([p[0] for p in lap], [p[1] for p in lap], color='#999999', lw=6, alpha=0.35, label='계획(칸 중심을 잇는 선)')
+        ax.plot([q[1] for q in log], [q[2] for q in log], color=CA, lw=1.2, label='odom이 믿는 위치')
+        ax.plot([q[4] for q in log], [q[5] for q in log], color='#d62629', lw=1.2, ls='--', label='실제 몸 위치')
+        d, dyaw, worst = per_lap[-1]
+        ax.set_title(f'{title}\n2바퀴(16 m) 뒤 차이 {d * 100:.1f} cm, {dyaw:+.1f}°', fontsize=10)
+        ax.set_aspect('equal')
+        ax.set_xlim(0.0, 3.5)
+        ax.set_ylim(1.5, 5.0)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        x0, y0 = ot.cell_center(1, 1)
+        ax.plot(x0, y0, 'k*', ms=10)
+    axes[0].text(ot.cell_center(1, 1)[0], ot.cell_center(1, 1)[1] + 0.12, '출발 1행1열', fontsize=8.5, ha='center')
+    axes[0].legend(fontsize=8.5, loc='lower left')
+    fig.suptitle('그림 34-21. odom이 틀리면: follower는 odom을 계획 선 위에 두지만, 실제 몸은 벗어난다'
+                 '(장난감 odom_toy.py, 1행1열 → 1행5열 → 5행5열 → 5행1열 → 1행1열 두 바퀴)', fontsize=11.5)
+    fig.tight_layout()
+    save(fig, 'fig21_odom_drift')
+
+
+def fig_scan_odom_time():
+    fig, ax = plt.subplots(figsize=(13, 4.6))
+    odom_t = [0.034 * k for k in range(0, 8)]
+    ts = 0.150
+    for t in odom_t:
+        ax.plot([t, t], [1.6, 1.9], color=CA, lw=2)
+    ax.text(-0.012, 1.75, 'odom\n(34 ms마다)', ha='right', va='center', fontsize=9.5, color=CA)
+    ax.plot([ts, ts], [0.6, 0.9], color=CB, lw=3)
+    ax.text(-0.012, 0.75, '스캔\n(200 ms마다)', ha='right', va='center', fontsize=9.5, color=CB)
+    ax.text(ts, 0.5, f'스캔 시각 ts = {ts:.3f}', ha='center', va='top', fontsize=9, color=CB)
+    before = max(t for t in odom_t if t <= ts)
+    after = min(t for t in odom_t if t > ts)
+    ax.annotate('', xy=(before, 1.55), xytext=(ts, 0.95), arrowprops=dict(arrowstyle='->', color='#d62629', lw=1.8, ls='--'))
+    ax.text(0.128, 1.22, f'예전: 스캔이 도착한 순간 가장 최근 odom({before:.3f}) 사용\n→ {1000 * (ts - before):.0f} ms 옛 자세.'
+            f' 1.5 rad/s로 도는 중이면 최대 34 ms × 1.5 = 0.05 rad\n→ 2 m 앞 점이 10 cm 옆 칸으로 → 선반 점이 빈칸에 찍힘(오탐 후보)',
+            fontsize=9, color='#d62629', va='center', ha='right')
+    ax.annotate('', xy=(ts, 1.55), xytext=(before, 1.55), arrowprops=dict(arrowstyle='-', color='#2ba12b', lw=3))
+    ax.annotate('', xy=(after, 1.55), xytext=(ts, 1.55), arrowprops=dict(arrowstyle='-', color='#2ba12b', lw=3))
+    ax.text(0.178, 1.22, f'지금: 스캔을 모아 두었다가 ts 뒤의 odom({after:.3f})까지 오면\n'
+            f'앞뒤 두 odom 사이를 이어(보간) ts의 자세를 구해 처리\n(모든 로봇의 odom이 ts를 넘을 때까지 기다림, 0.5초 넘게 밀리면 그냥 처리)',
+            fontsize=9, color='#2ba12b', va='center')
+    ax.text(ts + 0.006, 0.75, '스캔 메시지가 odom(0.170)보다\n먼저 도착할 수 있음', fontsize=8.5, color=CB, va='center')
+    ax.set_xlim(-0.34, 0.50)
+    ax.set_ylim(0.3, 2.1)
+    ax.set_xticks([0.0, 0.1, 0.2, 0.3, 0.4])
+    ax.set_xlabel('시뮬레이터 시각(초, 메시지의 stamp)')
+    ax.set_yticks([])
+    for sp in ('left', 'right', 'top'):
+        ax.spines[sp].set_visible(False)
+    ax.set_title('그림 34-22. 스캔과 odom의 시각 맞추기(31.25에서 겪음) — 실행기 process_scans', fontsize=11.5)
+    fig.tight_layout()
+    save(fig, 'fig22_scan_odom_time')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -896,4 +1077,8 @@ if __name__ == '__main__':
     fig_pass_through()
     fig_cancel_flow()
     fig_carry_meaning()
+    fig_odom_flow()
+    fig_two_clocks()
+    fig_odom_drift()
+    fig_scan_odom_time()
     print('그림 저장:', HERE)
