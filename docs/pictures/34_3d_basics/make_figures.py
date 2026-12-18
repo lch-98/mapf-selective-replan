@@ -423,7 +423,7 @@ def fig_diff_drive():
     ax.text(0.0, 0.115, 'v (앞으로)', ha='center', fontsize=10, color='#d62629')
     ax.annotate('회전 중심\n(바퀴 축 가운데)', xy=(0.0, 0.0), xytext=(0.13, -0.05), fontsize=8.5, color='#555555',
                 arrowprops=dict(arrowstyle='-', color='#888888', lw=0.8))
-    ax.add_patch(FancyArrowPatch((0.05, -0.20), (-0.05, -0.20), connectionstyle='arc3,rad=-0.5', arrowstyle='-|>',
+    ax.add_patch(FancyArrowPatch((-0.05, -0.20), (0.05, -0.20), connectionstyle='arc3,rad=0.5', arrowstyle='-|>',
                                  mutation_scale=14, color='#2ba12b', lw=1.8))
     ax.text(0.0, -0.245, 'ω (+ = 왼쪽으로, 반시계)', ha='center', fontsize=9.5, color='#2ba12b')
     ax.text(0.0, -0.285, 'v = (v_R + v_L) / 2      ω = (v_R - v_L) / L\nv_R = v + ω·L/2      v_L = v - ω·L/2',
