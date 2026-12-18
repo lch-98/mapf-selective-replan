@@ -699,6 +699,121 @@ def fig_cross_fix():
     save(fig, 'fig15_cross_fix')
 
 
+
+# ══ 34.4 곧게 지나가기와 CANCEL ══════════════════════════════════════
+def real_straight8():
+    """7-6 s2 우리 방법 robot_2: 0행5열에서 남쪽으로 돌아 8행5열까지(run.csv). 반환 (t, 간 거리, 속도, 칸 중심 지난 시각)"""
+    import csv
+    rows = [r for r in csv.DictReader(open(RUN_CSV)) if r['robot'] == 'robot_2']
+    i0 = next(i for i, r in enumerate(rows) if r['state'] == 'MOVE' and r['seg_gx'] == '2.7500' and r['seg_gy'] == '4.2500')
+    rows = rows[i0:]
+    t0 = float(rows[0]['t'])
+    t, d = [], []
+    for r in rows:
+        y = float(r['y'])
+        t.append(float(r['t']) - t0)
+        d.append(4.75 - y)
+        if y <= 0.7505 and r['state'] != 'MOVE':
+            break
+    k = 5  # 기록 0.05초 간격이지만 odom은 30 Hz라 같은 값이 겹친다 → 앞뒤 0.25초로 기울기
+    v = [(d[min(i + k, len(d) - 1)] - d[max(i - k, 0)]) / (t[min(i + k, len(d) - 1)] - t[max(i - k, 0)]) for i in range(len(d))]
+    cross = []
+    for k in range(1, 9):
+        cross.append(next(tt for tt, dd in zip(t, d) if dd >= 0.5 * k - 0.005))
+    return t, d, v, cross
+
+
+def fig_pass_through():
+    t, d, v, cross = real_straight8()
+    p = fst.Params(max_linear=0.22, max_angular=1.38)
+    centers = [(2.75, 4.75 - 0.5 * i) for i in range(9)]
+    runs = {}
+    for pt in (False, True):
+        log, done_t = fst.simulate_path((2.75, 4.75, math.pi), centers, p, pt)
+        runs[pt] = ([r[0] for r in log], [4.75 - r[2] for r in log], [r[4] for r in log], done_t)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 6.8), sharex=True)
+    ax1.plot(t, v, color='#1f78b5', lw=3, alpha=0.4, label=f'실제 robot_2 (곧게 지나가기 켬): {cross[-1]:.1f}초 (위치 기록에서 0.5초 폭 기울기)')
+    ax1.plot(runs[True][0], runs[True][2], color='#1f78b5', lw=1.5, ls='--', label=f'장난감, 곧게 지나가기: {runs[True][3][-1]:.1f}초')
+    ax1.plot(runs[False][0], runs[False][2], color='#d62629', lw=1.5, ls=':', label=f'장난감, 칸마다 섬(스위치 끔): {runs[False][3][-1]:.1f}초')
+    ax1.set_ylabel('앞으로 가는 속도 v (m/s)')
+    ax1.set_ylim(-0.01, 0.30)
+    ax1.legend(fontsize=9, loc='upper right')
+    ax1.text(1.0, 0.245, '처음 90° 돌기\n(v = 0)', fontsize=8.5, ha='center')
+    ax1.text(13, 0.235, '칸 중심에서 안 줄이고 최고 0.22 m/s 유지', fontsize=9, color='#1f78b5', ha='center')
+    ax2.plot(t, d, color='#1f78b5', lw=3, alpha=0.4)
+    ax2.plot(runs[True][0], runs[True][1], color='#1f78b5', lw=1.5, ls='--')
+    ax2.plot(runs[False][0], runs[False][1], color='#d62629', lw=1.5, ls=':')
+    for k in range(1, 9):
+        ax2.axhline(0.5 * k, color='#dddddd', lw=0.8, zorder=0)
+        ax2.text(-0.3, 0.5 * k, f'{k}행5열 중심', fontsize=7.5, ha='right', va='center', color='#777777')
+    ax2.plot(cross, [0.5 * k for k in range(1, 9)], 'o', color='#1f78b5', ms=5, label='실제로 칸 중심을 지난 순간(= DONE)')
+    gaps = [b - a for a, b in zip(cross[:-1], cross[1:])]
+    ax2.text(14, 1.0, '실제 칸 사이 간격: ' + ', '.join(f'{g:.2f}' for g in gaps) + '초\n'
+             '(곧게 지나갈 때 한 칸 = 0.5 m ÷ 0.22 m/s = 2.27초)', fontsize=8.5, color='#1f78b5')
+    ax2.set_ylabel('0행5열 중심에서 간 거리 (m)')
+    ax2.set_xlabel('움직이기 시작부터 시간 (초)')
+    ax2.legend(fontsize=9, loc='lower right')
+    ax2.set_xlim(-2.2, 35)
+    for a in (ax1, ax2):
+        a.grid(alpha=0.3)
+    fig.suptitle('그림 34-16. 곧게 8칸(7-6 s2 robot_2, 0행5열 → 8행5열): 칸마다 서기 vs 곧게 지나가기', fontsize=11.5)
+    fig.tight_layout()
+    save(fig, 'fig16_pass_through')
+
+
+def fig_cancel_flow():
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6.2))
+    lanes = {'실행기\n(mapf_executive)': 0.0, 'follower\n(cell_follower)': 1.0}
+
+    def lane(ax, title):
+        for name, x in lanes.items():
+            ax.plot([x, x], [0.2, 9.6], color='#bbbbbb', lw=2, zorder=0)
+            ax.text(x, 0.1, name, ha='center', va='bottom', fontsize=10, weight='bold')
+        ax.set_xlim(-0.75, 1.75)
+        ax.set_ylim(9.9, -1.0)
+        ax.axis('off')
+        ax.set_title(title, fontsize=11)
+
+    def msg(ax, y, frm, to, text, color='#333333', dashed=False):
+        x0, x1 = (0.0, 1.0) if frm == 0 else (1.0, 0.0)
+        ax.annotate('', xy=(x1, y + 0.35), xytext=(x0, y), arrowprops=dict(arrowstyle='-|>', color=color, lw=1.8,
+                                                                            ls='--' if dashed else '-'))
+        ax.text(0.5, y + 0.05, text, ha='center', va='bottom', fontsize=8.8, color=color,
+                bbox=dict(boxstyle='round,pad=0.15', fc='white', ec='none', alpha=0.9))
+
+    def note(ax, y, x, text, fc='#fff6c7'):
+        ax.text(x + (-0.06 if x == 0 else 0.06), y, text, ha='right' if x == 0 else 'left', va='center', fontsize=8.3,
+                bbox=dict(boxstyle='round', fc=fc, ec='none'))
+
+    ax = axes[0]
+    lane(ax, '(가) 곧게 지나가기 — 보통의 경우')
+    note(ax, 0.6, 0, 'a 내줌(ADG 상태 1)')
+    msg(ax, 0.8, 0, 1, 'MOVE a (seq 7): 0행5열 → 1행5열', CA)
+    note(ax, 1.9, 1, 'a 시작(돌기·가기)')
+    note(ax, 2.7, 0, 'b = straight_next:\n① a가 하는 중 ② 같은 방향\n③ b의 약속이 다 지켜짐\n→ b도 내줌(상태 1)')
+    msg(ax, 3.5, 0, 1, 'MOVE b (seq 8): 1행5열 → 2행5열 (미리)', CA)
+    note(ax, 4.6, 1, 'b를 "다음 차례"에 둠\ncarry = 0.5 m → a 끝에서 안 줄임')
+    note(ax, 6.0, 1, '1행5열 중심을 지나는 순간(along ≤ 0)\n→ a 끝, 같은 tick에 b를 "가기"로 시작')
+    msg(ax, 6.6, 1, 0, 'DONE a (seq 7)', C_OK.replace('#d4f0d4', '#2ba12b'))
+    note(ax, 7.8, 0, 'a 끝남(상태 2) → a를 기다리던\n다른 로봇의 약속이 풀림\nactive = b (passes + 1)')
+    note(ax, 9.1, 1, '로봇은 한 번도 서지 않음', fc='#d4f0d4')
+
+    ax = axes[1]
+    lane(ax, '(나) 미리 보낸 b의 칸에서 장애물 발견 → CANCEL')
+    note(ax, 0.6, 0, 'a, b 둘 다 내줌\n(b는 미리 보냄)')
+    note(ax, 1.7, 1, 'a를 하는 중, b는 "다음 차례"')
+    note(ax, 2.8, 0, 'LiDAR: 2행5열에 무언가!\n(발견, 또는 확정 → 재계획 대기)', fc=C_BAD)
+    msg(ax, 3.5, 0, 1, 'CANCEL (seq 8)', '#d62629')
+    note(ax, 4.6, 1, 'b 아직 시작 전 → 버림\ncarry = 0 → a 끝에서 줄여 섬', fc='#fff6c7')
+    msg(ax, 5.2, 1, 0, 'CANCELED (seq 8)', '#d62629')
+    note(ax, 6.3, 0, 'ADG unrelease(b): 상태 1 → 0\n(장애물 칸이 풀리거나 재계획 뒤에 다시)')
+    msg(ax, 7.0, 1, 0, 'DONE a (seq 7) — 1행5열 중심에 섬', '#2ba12b')
+    note(ax, 8.5, 1, '이미 b를 시작했다면? CANCEL은 무시\n→ 실행기가 "늦은 취소"로 셈\n(7-6 70번 실행: 0번)', fc='#eeeeee')
+    fig.suptitle('그림 34-17. 실행기와 follower 사이 메시지 — 미리 보내기와 취소', fontsize=11.5)
+    fig.tight_layout()
+    save(fig, 'fig17_cancel_flow')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -715,4 +830,6 @@ if __name__ == '__main__':
     fig_rules()
     fig_toy_vs_real()
     fig_cross_fix()
+    fig_pass_through()
+    fig_cancel_flow()
     print('그림 저장:', HERE)
