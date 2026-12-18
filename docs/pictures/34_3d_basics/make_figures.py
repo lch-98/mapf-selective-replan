@@ -22,6 +22,7 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'tools/study_3d'))
 import adg_toy  # noqa: E402
 import diff_drive_toy as ddt  # noqa: E402
+import follow_step_toy as fst  # noqa: E402
 
 FONT = 'NanumGothic'
 plt.rcParams['font.family'] = FONT
@@ -551,6 +552,153 @@ def fig_real_turn_go():
     save(fig, 'fig11_real_turn_go')
 
 
+
+# ══ 34.3 follow_step 수식 ════════════════════════════════════════════
+def fig_segment_error():
+    fig, ax = plt.subplots(figsize=(10, 5.4))
+    start, goal = (0.0, 0.0), (0.5, 0.0)
+    pose = (0.20, 0.07, math.radians(25))
+    along, cross, heading = fst.segment_error(pose, start, goal)
+    # 칸 두 개
+    for cx in (0.0, 0.5):
+        ax.add_patch(Rectangle((cx - 0.25, -0.25), 0.5, 0.5, fill=False, ec='#bbbbbb', lw=1))
+    ax.plot([start[0], goal[0]], [0, 0], color='#888888', lw=1.5, ls='--')
+    ax.plot(*start, 'o', color='#555555', ms=7)
+    ax.plot(*goal, '*', color='#d62629', ms=16)
+    ax.text(start[0], -0.04, '출발 칸 중심\n(start)', ha='center', va='top', fontsize=9)
+    ax.text(goal[0], -0.04, '목표 칸 중심\n(goal)', ha='center', va='top', fontsize=9, color='#d62629')
+    ax.annotate('', xy=(0.13, 0.0), xytext=(0.0, 0.0), arrowprops=dict(arrowstyle='-|>', color='#555555', lw=2))
+    ax.text(0.065, 0.015, 'u (구간 방향)', ha='center', fontsize=8.5, color='#555555', va='bottom')
+    _robot_top(ax, pose[0], pose[1], pose[2], scale=0.7)
+    # along: 로봇을 중심선에 내린 발 → 목표
+    foot = (pose[0], 0.0)
+    ax.plot([pose[0], foot[0]], [pose[1], foot[1]], color=CB, lw=1, ls=':')
+    ax.annotate('', xy=(goal[0], -0.13), xytext=(foot[0], -0.13), arrowprops=dict(arrowstyle='<->', color='#1f78b5', lw=1.8))
+    ax.text((foot[0] + goal[0]) / 2, -0.145, f'along = {along:.2f} m\n(목표까지 구간 방향으로 남은 거리)', ha='center', va='top', fontsize=9.5, color='#1f78b5')
+    ax.annotate('', xy=(pose[0] - 0.035, pose[1]), xytext=(pose[0] - 0.035, 0.0), arrowprops=dict(arrowstyle='<->', color=CB, lw=1.8))
+    ax.text(pose[0] - 0.045, pose[1] / 2, f'cross = +{cross * 100:.0f} cm\n(중심선 왼쪽 +)', ha='right', va='center', fontsize=9.5, color=CB)
+    # heading
+    r = 0.16
+    ax.plot([pose[0], pose[0] + r], [pose[1], pose[1]], color='#2ba12b', lw=1, ls='--')
+    ax.add_patch(FancyArrowPatch((pose[0] + r * math.cos(pose[2]), pose[1] + r * math.sin(pose[2])), (pose[0] + r, pose[1]),
+                                 connectionstyle='arc3,rad=-0.3', arrowstyle='-|>', mutation_scale=12, color='#2ba12b', lw=1.6))
+    ax.text(pose[0] + r + 0.01, pose[1] + 0.035, f'heading = {math.degrees(heading):.0f}°\n(구간 방향 - 로봇 방향,\n- 면 오른쪽으로 돌아야 함)', fontsize=9.5, color='#2ba12b')
+    ax.text(-0.24, 0.235, '로봇: (x, y) = (0.20, 0.07) m, yaw = 25°\n구간: (0, 0) → (0.5, 0) (동쪽 한 칸)', fontsize=9, va='top',
+            bbox=dict(boxstyle='round', fc='white', ec='#cccccc'))
+    ax.set_xlim(-0.27, 0.77)
+    ax.set_ylim(-0.27, 0.27)
+    ax.set_aspect('equal')
+    ax.axis('off')
+    ax.set_title('그림 34-12. segment_error: 구간 기준으로 본 지금 위치 — along, cross, heading', fontsize=11)
+    save(fig, 'fig12_segment_error')
+
+
+def fig_rules():
+    p = fst.Params(max_linear=0.15, max_angular=1.48)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.4))
+    # (가) 돌기: |ω| = clamp(2|heading|, 0.15, 1.48), 5° 안이면 가기로
+    hd = [i * 0.5 for i in range(0, 181)]
+    w = [0.0 if h <= 5 else fst.clamp(p.k_heading * math.radians(h), p.min_angular, p.max_angular) for h in hd]
+    ax1.plot(hd, w, color='#2ba12b', lw=2.2)
+    ax1.axvspan(0, 5, color='#1f78b5', alpha=0.12)
+    ax1.text(2.5, 0.75, '5° 안\n→ 가기', ha='center', fontsize=8.5, color='#1f78b5')
+    sat = math.degrees(p.max_angular / p.k_heading)
+    ax1.axvline(sat, color='#999999', ls=':', lw=1)
+    ax1.text(sat + 2, 0.25, f'{sat:.0f}°보다 크면 최고 {p.max_angular}로 돎\n작으면 2 × 남은 각(rad)으로 줄임', fontsize=8.5)
+    ax1.set_xlabel('남은 각 |heading| (°)')
+    ax1.set_ylabel('|ω| (rad/s)')
+    ax1.set_title('(가) 돌기: |ω| = 2 × |heading|, 0.15 ~ 최고 사이로 자름', fontsize=10)
+    ax1.grid(alpha=0.3)
+    # (나) 가기 속도: v = clamp(1.2 × along, 0.03, 0.15)
+    al = [i * 0.005 for i in range(0, 101)]
+    v = [fst.clamp(p.k_dist * a, p.min_linear, p.max_linear) if a > p.stop_along else 0.0 for a in al]
+    ax2.plot(al, v, color='#1f78b5', lw=2.2)
+    ax2.axvline(p.max_linear / p.k_dist, color='#999999', ls=':', lw=1)
+    ax2.text(p.max_linear / p.k_dist + 0.01, 0.06, f'{p.max_linear / p.k_dist:.3f} m보다 멀면 최고 {p.max_linear} m/s\n가까우면 1.2 × along으로 줄임', fontsize=8.5)
+    ax2.axvline(p.min_linear / p.k_dist, color='#cccccc', ls=':', lw=1)
+    ax2.text(p.min_linear / p.k_dist + 0.004, 0.005, '0.025 m 안은\n최소 0.03 m/s', fontsize=8)
+    ax2.set_xlabel('남은 거리 along (m)')
+    ax2.set_ylabel('v (m/s)')
+    ax2.set_title('(나) 가기 속도: v = 1.2 × along, 0.03 ~ 최고 사이로 자름', fontsize=10)
+    ax2.grid(alpha=0.3)
+    # (다) 가기 중 방향 고침: ω = 2·heading - 4·cross (heading = 0일 때 cross만)
+    cr = [i * 0.001 for i in range(-50, 51)]
+    for hdeg, col in ((0, '#d62629'), (3, '#ff800d'), (-3, '#9466bd')):
+        ax3.plot([c * 100 for c in cr], [fst.clamp(p.k_heading * math.radians(hdeg) - p.k_cross * c, -p.max_angular, p.max_angular) for c in cr],
+                 color=col, lw=2, label=f'heading = {hdeg:+d}°')
+    ax3.axhline(0, color='#999999', lw=0.8)
+    ax3.axvline(0, color='#999999', lw=0.8)
+    ax3.text(-4.9, -0.30, '빨간 선(heading 0°): 왼쪽(+)으로 벗어나면\nω < 0 (오른쪽으로 돎), 오른쪽(-)이면 ω > 0', fontsize=8.5)
+    ax3.set_xlabel('옆 오차 cross (cm, 왼쪽 +)')
+    ax3.set_ylabel('ω (rad/s)')
+    ax3.set_title('(다) 가기 중 방향: ω = 2·heading - 4·cross', fontsize=10)
+    ax3.legend(fontsize=8.5)
+    ax3.grid(alpha=0.3)
+    fig.suptitle('그림 34-13. follow_step의 세 규칙 (robot_4 값: 최고 0.15 m/s, 1.48 rad/s)', fontsize=11.5)
+    fig.tight_layout()
+    save(fig, 'fig13_rules')
+
+
+def fig_toy_vs_real():
+    t, yaw, dist, t_turn = real_turn_go()
+    log = fst.simulate((3.25, 4.75, 0.0), (3.25, 4.75), (3.25, 4.25), fst.Params(max_linear=0.15, max_angular=1.48))
+    tt = [r[0] for r in log]
+    ty = [math.degrees(r[3]) for r in log]
+    td = [math.hypot(r[1] - 3.25, r[2] - 4.75) for r in log]
+    tv = [r[4] for r in log]
+    tw = [r[5] for r in log]
+    t_drive = next(r[0] for r in log if r[6] == 'drive')
+    fig, axes = plt.subplots(3, 1, figsize=(11, 7.6), sharex=True)
+    ax = axes[0]
+    ax.plot(t, yaw, color='#2ba12b', lw=3, alpha=0.45, label='실제 (Gazebo, run.csv)')
+    ax.plot(tt, ty, color='#2ba12b', lw=1.5, ls='--', label='장난감 (follow_step_toy.py)')
+    ax.set_ylabel('yaw (°)')
+    ax.legend(fontsize=9, loc='upper right')
+    ax = axes[1]
+    ax.plot(t, dist, color='#1f78b5', lw=3, alpha=0.45, label='실제')
+    ax.plot(tt, td, color='#1f78b5', lw=1.5, ls='--', label='장난감')
+    ax.set_ylabel('간 거리 (m)')
+    ax.legend(fontsize=9, loc='lower right')
+    ax = axes[2]
+    ax.plot(tt, tv, color='#1f78b5', lw=2, label='v (m/s)')
+    ax.plot(tt, [-x for x in tw], color='#2ba12b', lw=2, label='-ω (rad/s)  (시계 방향이라 - 를 붙여 위로)')
+    ax.set_ylabel('장난감이 낸\n속도 명령')
+    ax.set_xlabel('동작 시작부터 시간 (초)')
+    ax.legend(fontsize=9, loc='upper right')
+    notes = [(0.02, 1.1, '가속 제한\n(0.05초마다\n+0.15 rad/s)', 'left'), (0.62, 1.58, '최고 1.48', 'center'),
+             (1.05, 1.05, '42° 안: 2 × 남은 각\n→ 점점 줄어듦', 'left'), (3.2, 0.25, '최고 0.15 m/s', 'center'),
+             (4.6, 0.25, '0.125 m 안: 1.2 × 남은 거리', 'left'), (6.3, 0.1, '최소 0.03', 'right')]
+    for x, y, txt, ha in notes:
+        ax.text(x, y, txt, ha=ha, fontsize=8, va='bottom')
+    ax.set_ylim(-0.05, 2.0)
+    for a in axes:
+        a.axvspan(0, t_drive, color='#2ba12b', alpha=0.08)
+        a.grid(alpha=0.3)
+    axes[0].set_title(f'그림 34-14. robot_4 한 칸: 장난감 {t_drive:.2f}+{tt[-1] - t_drive:.2f} = {tt[-1]:.2f}초, 실제 {t_turn:.1f}+{t[-1] - t_turn:.2f} = {t[-1]:.2f}초', fontsize=11)
+    fig.tight_layout()
+    save(fig, 'fig14_toy_vs_real')
+
+
+def fig_cross_fix():
+    start, goal = (0.25, 0.25), (0.75, 0.25)
+    pose = (0.25, 0.28, math.radians(4))
+    fig, ax = plt.subplots(figsize=(11, 3.8))
+    for kc, col, lab in ((4.0, '#1f78b5', 'k_cross = 4 (실제 값): 옆 오차를 줄이며 감'), (0.0, '#d62629', 'k_cross = 0: 방향만 맞춤 → 벗어난 채 평행하게 감')):
+        log = fst.simulate(pose, start, goal, fst.Params(max_linear=0.15, max_angular=1.0, k_cross=kc))
+        ax.plot([r[1] for r in log], [(r[2] - 0.25) * 100 for r in log], color=col, lw=2.2, label=f'{lab} (끝 옆 오차 {log[-1][8] * 100:.1f} cm)')
+    ax.axhline(0, color='#888888', ls='--', lw=1)
+    ax.text(0.74, 0.25, '중심선', fontsize=8.5, color='#888888', ha='right', va='bottom')
+    ax.plot([0.75], [0], '*', color='#d62629', ms=14)
+    ax.set_xlabel('x (m)  — 동쪽 한 칸 0.25 → 0.75')
+    ax.set_ylabel('중심선에서 옆 거리 (cm)\n(세로를 크게 늘려 그림)')
+    ax.set_title('그림 34-15. 3 cm 왼쪽 · 4° 틀어진 채 출발했을 때 (장난감)', fontsize=11)
+    ax.legend(fontsize=9, loc='upper right')
+    ax.set_ylim(-0.5, 5.5)
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    save(fig, 'fig15_cross_fix')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -563,4 +711,8 @@ if __name__ == '__main__':
     fig_diff_drive()
     fig_coords()
     fig_real_turn_go()
+    fig_segment_error()
+    fig_rules()
+    fig_toy_vs_real()
+    fig_cross_fix()
     print('그림 저장:', HERE)
