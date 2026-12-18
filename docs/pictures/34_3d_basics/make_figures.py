@@ -6,6 +6,7 @@
 - 연결도는 graphviz(dot), 지도·시간 그림은 matplotlib. 글꼴 NanumGothic.
 - 칸은 "행·열"로 적는다.
 """
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / 'tools/study_3d'))
 import adg_toy  # noqa: E402
+import diff_drive_toy as ddt  # noqa: E402
 
 FONT = 'NanumGothic'
 plt.rcParams['font.family'] = FONT
@@ -385,6 +387,170 @@ def fig_no_cycle():
     fig.tight_layout()
     save(fig, 'fig08_no_cycle')
 
+
+# ══ 34.2 차동구동 기초 ═══════════════════════════════════════════════
+def _robot_top(ax, x, y, yaw, scale=1.0, color='#555555', wheels=True):
+    """버거 몸(위에서 본 모습): 앞뒤 0.178 × 좌우 0.138, 사각형 중심이 회전 중심에서 0.032 m 뒤. 바퀴 사이 0.160."""
+    import numpy as np
+    c, s_ = math.cos(yaw), math.sin(yaw)
+    def tf(px, py):
+        return x + scale * (px * c - py * s_), y + scale * (px * s_ + py * c)
+    body = [(0.057, 0.069), (-0.121, 0.069), (-0.121, -0.069), (0.057, -0.069)]
+    ax.add_patch(plt.Polygon([tf(*q) for q in body], closed=True, fc='#dddddd', ec=color, lw=1.5, zorder=3))
+    if wheels:
+        for side in (+1, -1):
+            wy = side * 0.080
+            wpts = [(0.033, wy + 0.009), (-0.033, wy + 0.009), (-0.033, wy - 0.009), (0.033, wy - 0.009)]
+            ax.add_patch(plt.Polygon([tf(*q) for q in wpts], closed=True, fc='#333333', ec='#333333', zorder=4))
+    hx, hy = tf(0.10, 0.0)
+    ax.annotate('', xy=(hx, hy), xytext=(x, y), arrowprops=dict(arrowstyle='-|>', color='#d62629', lw=2), zorder=5)
+    ax.plot([x], [y], 'o', color='#d62629', ms=4, zorder=6)
+
+
+def fig_diff_drive():
+    fig = plt.figure(figsize=(14, 5.2))
+    # (가) 몸과 바퀴
+    ax = fig.add_axes([0.02, 0.08, 0.30, 0.82])
+    _robot_top(ax, 0.0, 0.0, math.pi / 2, scale=1.0)
+    for xw in (-0.08, 0.08):
+        ax.plot([xw, xw], [-0.035, -0.15], color='#1f78b5', lw=0.8, ls='--')
+    ax.annotate('', xy=(-0.08, -0.14), xytext=(0.08, -0.14), arrowprops=dict(arrowstyle='<->', color='#1f78b5', lw=1.5))
+    ax.text(0.0, -0.148, 'L = 0.160 m (바퀴 사이)', ha='center', va='top', fontsize=9, color='#1f78b5')
+    ax.annotate('', xy=(-0.08, 0.06), xytext=(-0.08, -0.0), arrowprops=dict(arrowstyle='-|>', color=CB, lw=2.5))
+    ax.text(-0.09, 0.065, 'v_L', ha='right', fontsize=11, color=CB)
+    ax.annotate('', xy=(0.08, 0.06), xytext=(0.08, 0.0), arrowprops=dict(arrowstyle='-|>', color=CB, lw=2.5))
+    ax.text(0.09, 0.065, 'v_R', ha='left', fontsize=11, color=CB)
+    ax.text(0.0, 0.115, 'v (앞으로)', ha='center', fontsize=10, color='#d62629')
+    ax.annotate('회전 중심\n(바퀴 축 가운데)', xy=(0.0, 0.0), xytext=(0.13, -0.05), fontsize=8.5, color='#555555',
+                arrowprops=dict(arrowstyle='-', color='#888888', lw=0.8))
+    ax.add_patch(FancyArrowPatch((0.05, -0.20), (-0.05, -0.20), connectionstyle='arc3,rad=-0.5', arrowstyle='-|>',
+                                 mutation_scale=14, color='#2ba12b', lw=1.8))
+    ax.text(0.0, -0.245, 'ω (+ = 왼쪽으로, 반시계)', ha='center', fontsize=9.5, color='#2ba12b')
+    ax.text(0.0, -0.285, 'v = (v_R + v_L) / 2      ω = (v_R - v_L) / L\nv_R = v + ω·L/2      v_L = v - ω·L/2',
+            ha='center', va='top', fontsize=10, bbox=dict(boxstyle='round', fc='#fff6c7', ec='none'))
+    ax.set_xlim(-0.24, 0.24)
+    ax.set_ylim(-0.40, 0.16)
+    ax.set_aspect('equal')
+    ax.axis('off')
+    ax.set_title('(가) 버거를 위에서 본 모습 (위 = 앞)', fontsize=11)
+    # (나)~(라) 세 가지 움직임
+    cases = [('(나) 직진: v_L = v_R = 0.15', 0.15, 0.15, 2.0),
+             ('(다) 제자리 회전: v_L = -0.08, v_R = +0.08', -0.08, 0.08, math.pi / 2),
+             ('(라) 원호: v_L = 0.06, v_R = 0.12', 0.06, 0.12, 3.0)]
+    for k, (title, vl, vr, secs) in enumerate(cases):
+        ax = fig.add_axes([0.35 + k * 0.215, 0.12, 0.20, 0.74])
+        v, w = ddt.wheels_to_vw(vl, vr)
+        tr = ddt.run((0.0, 0.0, 0.0), [(v, w, secs)])
+        xs, ys = [p[1] for p in tr], [p[2] for p in tr]
+        ax.plot(xs, ys, color='#1f78b5', lw=2)
+        idx = [0, len(tr) - 1] if abs(v) < 1e-9 else [0, len(tr) // 2, len(tr) - 1]
+        for i in idx:
+            _robot_top(ax, tr[i][1], tr[i][2], tr[i][3], scale=0.8)
+        info = f'v = {v:.2f} m/s\nω = {w:.2f} rad/s'
+        if abs(w) > 1e-9 and abs(v) > 1e-9:
+            info += f'\n반지름 v/ω = {v / w:.2f} m'
+        elif abs(v) < 1e-9:
+            info += '\n제자리(반지름 0)'
+        info += f'\n{secs:.1f}초 뒤 yaw {math.degrees(tr[-1][3]):.0f}°'
+        ax.text(0.03, 0.97, info, transform=ax.transAxes, va='top', fontsize=9, bbox=dict(boxstyle='round', fc='white', ec='#cccccc'))
+        ax.set_xlim(-0.15, 0.40)
+        ax.set_ylim(-0.25, 0.35)
+        ax.set_aspect('equal')
+        ax.grid(alpha=0.3)
+        ax.set_xlabel('x (m)', fontsize=9)
+        ax.set_title(title, fontsize=10)
+    save(fig, 'fig09_diff_drive')
+
+
+def fig_coords():
+    H, W = 3, 4  # 장난감 격자: 3행 × 4열
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.0), gridspec_kw=dict(width_ratios=[1.25, 1]))
+    for r in range(H):
+        for c in range(W):
+            x0, y0 = c * 0.5, (H - 1 - r) * 0.5
+            ax1.add_patch(Rectangle((x0, y0), 0.5, 0.5, fill=False, ec='#999999'))
+            cx, cy = x0 + 0.25, y0 + 0.25
+            ax1.text(cx, cy + 0.06, f'{r}행{c}열', ha='center', fontsize=9)
+            ax1.text(cx, cy - 0.10, f'({cx:.2f}, {cy:.2f})', ha='center', fontsize=8, color='#1f78b5')
+            ax1.plot([cx], [cy], '.', color='#1f78b5')
+    ax1.annotate('', xy=(2.25, 0), xytext=(-0.05, 0), arrowprops=dict(arrowstyle='-|>', color='#d62629', lw=2))
+    ax1.annotate('', xy=(0, 1.75), xytext=(0, -0.05), arrowprops=dict(arrowstyle='-|>', color='#d62629', lw=2))
+    ax1.text(2.27, 0, '월드 x (동)', va='center', fontsize=10, color='#d62629')
+    ax1.text(0, 1.78, '월드 y (북)', ha='center', fontsize=10, color='#d62629')
+    ax1.text(-0.05, -0.05, '원점 (0, 0)\n= 격자 왼쪽 아래 모서리', ha='right', va='top', fontsize=8.5, color='#d62629')
+    for c in range(W):
+        ax1.text(c * 0.5 + 0.25, H * 0.5 + 0.05, f'{c}열', ha='center', fontsize=9, color='#555555')
+    for r in range(H):
+        ax1.text(-0.07, (H - 1 - r) * 0.5 + 0.25, f'{r}행', ha='right', va='center', fontsize=9, color='#555555')
+    ax1.text(1.0, -0.42, '행 번호는 아래로 커지고, 월드 y는 위로 커진다 → 중심 y = (행 수 - 1 - 행) × 0.5 + 0.25\n'
+             '중심 x = 열 × 0.5 + 0.25   (코드: geometry.hpp cell_center, 파이썬 grid.cell_center)',
+             ha='center', va='top', fontsize=9, bbox=dict(boxstyle='round', fc='#fff6c7', ec='none'))
+    ax1.set_xlim(-0.75, 2.75)
+    ax1.set_ylim(-0.75, 1.85)
+    ax1.set_aspect('equal')
+    ax1.axis('off')
+    ax1.set_title('(가) 칸(행·열) ↔ 월드 좌표(m) — 파란 숫자 = 칸 중심 (x, y) m, 칸 한 변 0.5 m', fontsize=11)
+    # (나) yaw 방향
+    ax2.set_aspect('equal')
+    _robot_top(ax2, 0, 0, 0.0, scale=1.6, wheels=False)
+    for ang, lab in [(0, 'yaw 0°\n동 = 오른쪽\n= 열 +1'), (90, 'yaw 90°\n북 = 위\n= 행 -1'), (180, 'yaw 180° (= -180°)\n서 = 왼쪽\n= 열 -1'),
+                     (-90, 'yaw -90°\n남 = 아래\n= 행 +1')]:
+        a = math.radians(ang)
+        ax2.annotate('', xy=(0.42 * math.cos(a), 0.42 * math.sin(a)), xytext=(0.2 * math.cos(a), 0.2 * math.sin(a)),
+                     arrowprops=dict(arrowstyle='-|>', color='#1f78b5', lw=2))
+        ax2.text(0.62 * math.cos(a), 0.62 * math.sin(a), lab, ha='center', va='center', fontsize=9)
+    ax2.add_patch(FancyArrowPatch((0.3, 0.05), (0.05, 0.3), connectionstyle='arc3,rad=0.4', arrowstyle='-|>',
+                                  mutation_scale=14, color='#2ba12b', lw=1.8))
+    ax2.text(0.28, 0.28, '+ 방향\n(반시계)', fontsize=8.5, color='#2ba12b')
+    ax2.set_xlim(-0.95, 0.95)
+    ax2.set_ylim(-0.85, 0.85)
+    ax2.axis('off')
+    ax2.set_title('(나) yaw(바라보는 방향) — 라디안, -180°~+180°로 감아 씀(wrap)', fontsize=11)
+    fig.tight_layout()
+    save(fig, 'fig10_coords')
+
+
+RUN_CSV = ROOT / 'ros2/results/7_6/base/corridor10_r6_s2_ob1_ours/run.csv'
+
+
+def real_turn_go(robot='robot_4', seg=('3.2500', '4.7500', '3.2500', '4.2500')):
+    import csv
+    rows = [r for r in csv.DictReader(open(RUN_CSV)) if r['robot'] == robot and r['kind'] == 'MOVE'
+            and (r['seg_sx'], r['seg_sy'], r['seg_gx'], r['seg_gy']) == seg]
+    t = [float(r['t']) for r in rows]
+    t0 = t[0]
+    t = [v - t0 for v in t]
+    yaw = [math.degrees(float(r['yaw'])) for r in rows]
+    x0, y0 = float(seg[0]), float(seg[1])
+    dist = [math.hypot(float(r['x']) - x0, float(r['y']) - y0) for r in rows]
+    t_turn = next(tt for tt, d in zip(t, dist) if d > 0.005)
+    return t, yaw, dist, t_turn
+
+
+def fig_real_turn_go():
+    t, yaw, dist, t_turn = real_turn_go()
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11, 5.6), sharex=True)
+    for ax in (ax1, ax2):
+        ax.axvspan(0, t_turn, color='#2ba12b', alpha=0.12)
+        ax.axvspan(t_turn, t[-1], color='#1f78b5', alpha=0.10)
+        ax.axvline(3.5, color='#d62629', ls=':', lw=1.5)
+        ax.grid(alpha=0.3)
+    ax1.plot(t, yaw, color='#2ba12b', lw=2)
+    ax1.set_ylabel('yaw (°)')
+    ax1.text(t_turn / 2, -20, f'제자리 회전\n약 {t_turn:.1f}초\n(0° → -90°)', ha='center', fontsize=9.5, color='#2ba12b')
+    ax1.text(3.55, -45, '계획 한 번호\n= 3.5초', fontsize=9, color='#d62629')
+    ax2.plot(t, dist, color='#1f78b5', lw=2)
+    ax2.set_ylabel('출발 칸 중심에서\n간 거리 (m)')
+    ax2.set_xlabel('동작 시작부터 시간 (초)')
+    ax2.text((t_turn + t[-1]) / 2, 0.15, f'직진 0.5 m\n약 {t[-1] - t_turn:.1f}초\n(최고 0.15 m/s, 끝에서 감속)', ha='center',
+             fontsize=9.5, color='#1f78b5')
+    ax2.text(t[-1], 0.52, f'도착(DONE)\n{t[-1]:.2f}초', ha='right', va='bottom', fontsize=9)
+    ax2.set_ylim(-0.03, 0.62)
+    fig.suptitle('7-6 s2 우리 방법, robot_4가 0행6열 → 1행6열(남쪽) 한 칸: "돌고 → 가기"의 실제 기록 (run.csv)', fontsize=11)
+    fig.tight_layout()
+    save(fig, 'fig11_real_turn_go')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -394,4 +560,7 @@ if __name__ == '__main__':
     fig_rotation()
     fig_executive_loop()
     fig_no_cycle()
+    fig_diff_drive()
+    fig_coords()
+    fig_real_turn_go()
     print('그림 저장:', HERE)
