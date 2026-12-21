@@ -7,6 +7,7 @@
 - 로봇: robot_{id+1}을 출발 칸 중심(grid.cell_center)에, 처음 이동 방향(start_yaw_deg)을 보게
 - rviz:=true: RViz2 한 창(31.23), record:=<폴더>: 녹화(다시 보기는 replay.launch.py)
 - followers:=true(기본): 로봇마다 cell_follower(돌고-가기 노드, 7-2)를 같이 띄운다
+- lockstep:=true: Gazebo lockstep — 센서 갱신 주기를 정확히 지킴(LiDAR 스캔 빠짐 막기, docs/34 34.6.7-1). 기본 false
 - debug_no_flip:=true 는 변이 검사용: 세로를 안 뒤집은 "틀린" 월드를 띄워 check_7_1이 잡는지 본다(기본 false)
 """
 import math
@@ -42,9 +43,13 @@ def _setup(context):
         f.write(f"gazebo:\n  ros__parameters:\n    publish_rate: {float(LaunchConfiguration('clock_hz').perform(context))}\n")
 
     gazebo_ros = get_package_share_directory('gazebo_ros')
+    gz_args = {'world': world_path, 'params_file': params_path}
+    # lockstep(34.6.7-1): 꺼짐이면 아무것도 안 넘겨 예전과 똑같은 gzserver 명령이 된다
+    if LaunchConfiguration('lockstep').perform(context).lower() == 'true':
+        gz_args['lockstep'] = 'true'
     actions = [IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(gazebo_ros, 'launch', 'gzserver.launch.py')),
-        launch_arguments={'world': world_path, 'params_file': params_path}.items())]
+        launch_arguments=gz_args.items())]
     if LaunchConfiguration('gui').perform(context).lower() == 'true':
         actions.append(IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(gazebo_ros, 'launch', 'gzclient.launch.py'))))
@@ -97,6 +102,8 @@ def generate_launch_description():
         DeclareLaunchArgument('estop_distance', default_value='0.25', description='비상 정지 거리(m). 0이면 끔 — 변이 검사용, 실험에 쓰지 말 것'),
         DeclareLaunchArgument('robust_estop', default_value='false',
                               description='비상 정지 v2(31.24 보충): 앞으로 갈 거리 안의 물체만 + 광선 2개 이상'),
+        DeclareLaunchArgument('lockstep', default_value='false',
+                              description='Gazebo lockstep: 센서 갱신 주기를 정확히 지킴(LiDAR 스캔 빠짐 막기, docs/34 34.6.7-1)'),
         DeclareLaunchArgument('debug_no_flip', default_value='false', description='변이 검사용(틀린 월드). 실험에 쓰지 말 것'),
         OpaqueFunction(function=_setup),
     ])

@@ -1847,6 +1847,55 @@ def fig_scan_drop():
     save(fig, 'fig38_scan_drop')
 
 
+def fig_rtf():
+    """질문 정리 34.6.7-2: RTF = 시뮬레이터 시계가 컴퓨터 시계를 얼마나 따라가나"""
+    fig = plt.figure(figsize=(15, 9.8))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.1, 1])
+    ax = fig.add_subplot(gs[0, :])
+    cases = [(3.2, 1.00, '목표(RTF 1.0)', '#2ca02c'), (2.2, 0.97, '7-6 실제(RTF 약 0.97)', '#1f78b5'),
+             (1.2, 0.50, '아주 느린 컴퓨터라면(RTF 0.5)', '#d62629')]
+    ax.add_patch(Rectangle((0, 4.0), 10, 0.45, fc='#dddddd', ec='#555555'))
+    for k in range(11):
+        ax.plot([k, k], [4.0, 4.45], color='#555555', lw=1)
+        ax.text(k, 4.55, f'{k}초', ha='center', fontsize=9)
+    ax.text(-0.15, 4.22, '컴퓨터 시계\n(벽시계)', ha='right', va='center', fontsize=10)
+    for y, rtf, lab, col in cases:
+        ax.add_patch(Rectangle((0, y), 10 * rtf, 0.45, fc=col, alpha=0.75, ec=col))
+        ax.text(-0.15, y + 0.22, '시뮬레이터 시계\n(/clock)', ha='right', va='center', fontsize=9)
+        ax.text(10 * rtf + 0.1, y + 0.22, f'{lab}: 컴퓨터 10초 동안 시뮬레이터 {10 * rtf:.1f}초\n'
+                f'= 물리 걸음(1 ms) {int(10000 * rtf):,}개 계산', va='center', fontsize=9.5, color=col)
+    ax.set_xlim(-2.2, 16)
+    ax.set_ylim(0.9, 4.9)
+    ax.axis('off')
+    ax.set_title('(가) RTF = 시뮬레이터 시간 ÷ 컴퓨터 시간. Gazebo는 1 ms 물리 걸음을 계산할 때마다 시뮬레이터 시계를 1 ms 넘긴다.\n'
+                 '    컴퓨터 1초에 1000걸음을 다 계산하면 RTF 1.0, 970걸음만 하면 0.97. 목표는 1.0이고 더 빨리 가지는 않는다(실시간 맞춤)',
+                 fontsize=10.5, loc='left')
+    b = fig.add_subplot(gs[1, 0])
+    gaps = json.loads((HERE / 'scan_drop_stats.json').read_text())
+    rt = sorted(r['rtf'] for r in gaps['per_run'])
+    b.hist(rt, bins=[0.90 + 0.005 * k for k in range(19)], color='#1f78b5', alpha=0.8)
+    b.set_xlabel('RTF (실행 하나 전체: 첫 스캔 ~ 마지막 스캔)')
+    b.set_ylabel('실행 수')
+    b.set_title(f'(나) 7-6 {len(rt)}개 실행의 RTF: {rt[0]:.2f} ~ {rt[-1]:.2f}', fontsize=10.5, loc='left')
+    c = fig.add_subplot(gs[1, 1])
+    rows = [('로봇 속도 0.15 m/s', '시뮬레이터 1초에 0.15 m', '컴퓨터로는 1.03초에 0.15 m'),
+            ('작업 3.5초', '시뮬레이터 3.5초', '컴퓨터로는 약 3.6초'),
+            ('LiDAR 5 Hz', '시뮬레이터 0.2초마다', '컴퓨터로는 약 0.206초마다'),
+            ('재계획 계산 시간(ms)', '(재지 않음)', '컴퓨터 시계로 잼 — 실제 계산 속도')]
+    c.axis('off')
+    tb = c.table(cellText=[r[1:] for r in rows], rowLabels=[r[0] for r in rows], colLabels=['시뮬레이터 시계로', 'RTF 0.97이면 컴퓨터 시계로'],
+                 loc='center', cellLoc='center')
+    tb.auto_set_font_size(False)
+    tb.set_fontsize(9.5)
+    tb.scale(1, 2.0)
+    for cell in tb.get_celld().values():
+        cell.get_text().set_fontfamily(FONT)
+    c.set_title('(다) 로봇은 시뮬레이터 시계를 따른다 → RTF가 1보다 작아도 결과(초)는 같다', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-39. RTF(real time factor, 실시간 비율) — 시뮬레이터 시계가 컴퓨터 시계를 얼마나 따라가나', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, 'fig39_rtf')
+
+
 def fig_lidar_confirm():
     data = lidar_samples()
     fig, axes = plt.subplots(2, 1, figsize=(14, 6.4))
@@ -1987,4 +2036,5 @@ if __name__ == '__main__':
     fig_confirm_slide()
     fig_bin_number()
     fig_scan_drop()
+    fig_rtf()
     print('그림 저장:', HERE)

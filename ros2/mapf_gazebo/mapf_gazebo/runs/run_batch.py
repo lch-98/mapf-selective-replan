@@ -43,6 +43,8 @@ def main():
     ap.add_argument('--extra', default='', help='run_7_4에 그대로 넘길 인자. -로 시작하면 = 로 붙일 것(예: --extra="--t-wait 0")')
     ap.add_argument('--pass-through', action='store_true', help='곧은 길은 칸마다 서지 않음(31.24) — run_7_4 --pass-through')
     ap.add_argument('--robust-estop', action='store_true', help='비상 정지 v2(31.24 보충) — launch robust_estop:=true')
+    ap.add_argument('--lockstep', action='store_true',
+                    help='Gazebo lockstep(34.6.7-1): LiDAR 스캔 빠짐 막기 — launch lockstep:=true')
     ap.add_argument('--detection', choices=['simulated', 'lidar'], default='simulated', help='장애물 발견(31.25)')
     a = ap.parse_args()
     os.makedirs(a.out_root, exist_ok=True)
@@ -55,6 +57,8 @@ def main():
         os.makedirs(out, exist_ok=True)
         cmd = ['ros2', 'launch', 'mapf_gazebo', 'scenario.launch.py', f'scenario:={scenario}',
                f'robust_estop:={str(a.robust_estop).lower()}']
+        if a.lockstep:
+            cmd.append('lockstep:=true')
         if a.record:
             cmd.append(f'record:={os.path.abspath(os.path.join(out, "bag"))}')
         with open(os.path.join(out, 'launch.log'), 'w') as log:
