@@ -6,6 +6,7 @@
 - 연결도는 graphviz(dot), 지도·시간 그림은 matplotlib. 글꼴 NanumGothic.
 - 칸은 "행·열"로 적는다.
 """
+import json
 import math
 import subprocess
 import sys
@@ -1270,6 +1271,284 @@ def fig_half_angle():
     save(fig, 'fig28_half_angle')
 
 
+# ── 34.6 LiDAR: 실행기(mapf_exec::unknown_cells, ObstacleConfirmer)와 같은 규칙을 파이썬으로 옮겨 7-6 녹화를 다시 계산 ──
+# (다시 계산한 발견·확정 시각이 executive.json과 맞는지 확인함: s2 ours 2.197/5.25초 16/16, s3 ours 2.243/10.5초 15/16)
+LIDAR_JSON = HERE / 'lidar_samples.json'
+LIDAR_RUNS = {'s2': ('base/corridor10_r6_s2_ob1_ours', 4.930), 's3': ('base/corridor10_r6_s3_ob1_ours', 4.890)}  # (녹화, 실행 시작 t0)
+
+
+def lid_w2c(x, y, h):
+    return (int(math.floor(x / 0.5)), h - 1 - int(math.floor(y / 0.5)))
+
+
+def lid_c2w(c, h):
+    return (c[0] * 0.5 + 0.25, (h - 1 - c[1]) * 0.5 + 0.25)
+
+
+def lid_near_known(q, rows, clr=0.04):
+    h, w = len(rows), len(rows[0])
+    if q[0] < clr or q[1] < clr or q[0] > w * 0.5 - clr or q[1] > h * 0.5 - clr:
+        return True
+    c = lid_w2c(q[0], q[1], h)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            g = (c[0] + dx, c[1] + dy)
+            if g[0] < 0 or g[1] < 0 or g[0] >= w or g[1] >= h or rows[g[1]][g[0]] != '#':
+                continue
+            m = lid_c2w(g, h)
+            if math.hypot(max(0, abs(q[0] - m[0]) - 0.25), max(0, abs(q[1] - m[1]) - 0.25)) < clr:
+                return True
+    return False
+
+
+def lid_classify(pose, scan, others, rows, d_detect=2.0, rf=0.2, push=0.02, minp=3, off=(-0.032, 0.0)):
+    """점마다 (x, y, 분류, 칸). 분류: far(2 m 넘음) / invalid / robot(다른 로봇 몸) / known(선반·벽) / count(셈)"""
+    x, y, yaw = pose
+    c, s_ = math.cos(yaw), math.sin(yaw)
+    ox, oy = x + c * off[0] - s_ * off[1], y + s_ * off[0] + c * off[1]
+    h, w = len(rows), len(rows[0])
+    amin, ainc, rmin, rmax, ranges = scan
+    out, count = [], {}
+    for k, r in enumerate(ranges):
+        a = yaw + amin + k * ainc
+        if r is None or not math.isfinite(r) or r < rmin or r >= rmax:
+            out.append((None, None, 'invalid', None))
+            continue
+        hit = (ox + r * math.cos(a), oy + r * math.sin(a))
+        if r > d_detect:
+            out.append((*hit, 'far', None))
+        elif any(math.hypot(hit[0] - q[0], hit[1] - q[1]) < rf for q in others):
+            out.append((*hit, 'robot', None))
+        elif lid_near_known(hit, rows):
+            out.append((*hit, 'known', None))
+        else:
+            g = lid_w2c(hit[0] + push * math.cos(a), hit[1] + push * math.sin(a), h)
+            if g[0] < 0 or g[1] < 0 or g[0] >= w or g[1] >= h or rows[g[1]][g[0]] == '#':
+                out.append((*hit, 'known', None))
+            else:
+                out.append((*hit, 'count', g))
+                count[g] = count.get(g, 0) + 1
+    return out, {g: n for g, n in count.items() if n >= minp}, (ox, oy)
+
+
+def lid_pose_at(hist, ts):
+    import bisect
+    st = [p[0] for p in hist]
+    i = bisect.bisect_left(st, ts)
+    if i == 0:
+        return tuple(hist[0][1:])
+    if i >= len(hist):
+        return tuple(hist[-1][1:])
+    (t0, x0, y0, a0), (t1, x1, y1, a1) = hist[i - 1], hist[i]
+    u = (ts - t0) / (t1 - t0) if t1 > t0 else 0.0
+    da = math.atan2(math.sin(a1 - a0), math.cos(a1 - a0))
+    return (x0 + u * (x1 - x0), y0 + u * (y1 - y0), math.atan2(math.sin(a0 + u * da), math.cos(a0 + u * da)))
+
+
+def lidar_samples():
+    """녹화가 있으면 다시 계산해 JSON으로 저장, 없으면 JSON을 읽음"""
+    root = HERE.parents[2] / 'ros2' / 'results' / '7_6'
+    if LIDAR_JSON.exists() and not all((root / r / 'bag').exists() for r, _ in LIDAR_RUNS.values()):
+        return json.loads(LIDAR_JSON.read_text())
+    try:
+        import rosbag2_py
+        from rclpy.serialization import deserialize_message
+        from nav_msgs.msg import Odometry
+        from sensor_msgs.msg import LaserScan
+    except ImportError:
+        return json.loads(LIDAR_JSON.read_text())
+    res = {}
+    for key, (run, t0) in LIDAR_RUNS.items():
+        rd = rosbag2_py.SequentialReader()
+        rd.open(rosbag2_py.StorageOptions(uri=str(root / run / 'bag'), storage_id='sqlite3'), rosbag2_py.ConverterOptions('', ''))
+        odom, scans = {}, []
+        while rd.has_next():
+            tp, data, _ = rd.read_next()
+            if tp.endswith('/odom'):
+                m = deserialize_message(data, Odometry)
+                q = m.pose.pose.orientation
+                odom.setdefault(tp.split('/')[1], []).append(
+                    (m.header.stamp.sec + m.header.stamp.nanosec * 1e-9, m.pose.pose.position.x, m.pose.pose.position.y,
+                     math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))))
+            elif tp.endswith('/scan'):
+                m = deserialize_message(data, LaserScan)
+                scans.append((tp.split('/')[1], m.header.stamp.sec + m.header.stamp.nanosec * 1e-9,
+                              (m.angle_min, m.angle_increment, m.range_min, m.range_max, [float(v) for v in m.ranges])))
+        rows = [l.rstrip('\n') for l in open(root / run / 'map.txt')]
+        scans.sort(key=lambda z: z[1])
+        seen_by_time, first = [], None
+        stamps = {}
+        for rb, st, sc in scans:
+            stamps.setdefault(rb, []).append(st)
+            if st < t0:
+                continue
+            me = lid_pose_at(odom[rb], st)
+            others = {o: lid_pose_at(odom[o], st) for o in odom if o != rb}
+            out, seen, org = lid_classify(me, sc, [p[:2] for p in others.values()], rows)
+            if seen:
+                if first is None:
+                    first = dict(robot=rb, t=st - t0, pose=me, others=others, scan=[sc[0], sc[1], sc[2], sc[3], sc[4]], rows=rows,
+                                 seen={f'{g[0]},{g[1]}': n for g, n in seen.items()})
+                seen_by_time.append((round(st - t0, 3), rb, {f'{g[0]},{g[1]}': n for g, n in seen.items()}))
+            if st - t0 > 20:
+                break
+        cell = list(first['seen'])[0]
+        watcher = first['robot']
+        res[key] = dict(run=run, t0=t0, first=first, cell=cell,
+                        sightings=[(t, rb, d[cell]) for t, rb, d in seen_by_time if cell in d],
+                        watcher_scans=[round(t - t0, 3) for t in stamps[watcher] if t0 + first['t'] - 0.01 <= t <= t0 + 20])
+    LIDAR_JSON.write_text(json.dumps(res))
+    return res
+
+
+def lid_confirm(sightings, t_wait=3.0, binw=0.2, ratio=0.9):
+    """미끄러지는 창: (확정 시각, 보인 칸 번호들, 확정 때 창 [lo, idx], 보인 수)"""
+    n = round(t_wait / binw) + 1
+    first, bins = None, []
+    for t, rb, cnt in sightings:
+        if first is None:
+            first = t
+        idx = round((t - first) / binw)
+        if idx not in bins:
+            bins.append(idx)
+            bins.sort()
+        lo = idx - n + 1
+        if lo < 0:
+            continue
+        hits = sum(1 for b in bins if lo <= b <= idx)
+        if hits >= ratio * n - 1e-9:
+            return t, first, bins, (lo, idx), hits, n
+    return None, first, bins, None, 0, n
+
+
+def fig_lidar_flow():
+    body = [
+        node('scan', '① 스캔 한 장 (로봇마다 0.2초마다)\n360개 거리값, 1°마다\n(0.12 ~ 3.5 m)', C_DATA),
+        node('pose', '그 순간 로봇 자세\n(odom 앞뒤 보간, 34.5.5)', C_DATA),
+        node('pts', '② 점 360개를 지도 위에 놓기\n점 = LiDAR 위치 + 거리 × 방향', C_EXEC),
+        node('drop', '③ 버리는 점\n· 2 m보다 멂\n· 다른 로봇 중심 0.2 m 안 (로봇 몸)\n· 아는 선반·벽 면 4 cm 안 (지도에 있는 것)', C_BAD),
+        node('cnt', '④ 남은 점 → 2 cm 더 들어간 자리의 칸\n한 칸에 3점 이상 = 이번 스캔에서 보임', C_EXEC),
+        node('det', '⑤ 발견 (처음 보임)\n그 칸으로 들어가는 새 동작을 안 내줌 (HOLD)', '#fff3cd'),
+        node('conf', '⑥ 확정기 (미끄러지는 창)\n최근 3초(0.2초 칸 16개) 중 90%(15칸) 이상 보임\n→ 확정 → 재계획', C_OK),
+        node('dropc', '1초 동안 한 번도 안 보임\n→ 버림 (HOLD 풀림)', '#f3f3f3'),
+        edge('scan', 'pts'), edge('pose', 'pts'), edge('pts', 'drop'), edge('drop', 'cnt', '남은 점'), edge('cnt', 'det'),
+        edge('det', 'conf', '계속 보이면'), edge('det', 'dropc', '안 보이면', style='dashed'),
+    ]
+    dot('fig29_lidar_flow', '\n'.join(body),
+        'rankdir=TB; label="그림 34-29. LiDAR로 장애물 칸 찾기 — 점 → 칸 → 확정 (실행기 안, mapf_exec::lidar_detect)"; labelloc=t; fontsize=14;')
+
+
+def fig_lidar_scan():
+    d = lidar_samples()['s2']
+    f = d['first']
+    rows = f['rows']
+    h, w = len(rows), len(rows[0])
+    sc = f['scan']
+    out, seen, org = lid_classify(tuple(f['pose']), sc, [p[:2] for p in f['others'].values()], rows)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.6), gridspec_kw=dict(width_ratios=[1, 1.25]))
+    # (가) 로봇 기준: 앞 = 위쪽으로 그림
+    for k, r in enumerate(sc[4]):
+        if r is None or not math.isfinite(r) or r >= sc[3]:
+            continue
+        a = sc[0] + k * sc[1]
+        ax1.plot(-r * math.sin(a), r * math.cos(a), '.', color='#555555', ms=3)
+    k0 = 336
+    r0 = sc[4][k0]
+    a0 = sc[0] + k0 * sc[1]
+    ax1.plot([0, -r0 * math.sin(a0)], [0, r0 * math.cos(a0)], color='#d62629', lw=1.5)
+    ax1.plot(-r0 * math.sin(a0), r0 * math.cos(a0), 'o', color='#d62629', ms=7)
+    ax1.text(-r0 * math.sin(a0) + 0.08, r0 * math.cos(a0) + 0.02, f'점 336번: 336° 방향(= 오른쪽 앞 24°)\n거리 {r0:.3f} m', fontsize=9,
+             color='#d62629')
+    ax1.add_patch(Circle((0, 0), 0.105, fc='#cfe3f7', ec=CA))
+    ax1.annotate('', xy=(0, 0.3), xytext=(0, 0), arrowprops=dict(arrowstyle='-|>', color=CA, lw=2))
+    ax1.text(0.05, 0.22, '로봇 앞(0°)', fontsize=8.5, color=CA)
+    ax1.text(-2.4, 2.25, '360개 거리값을 로봇 기준으로 찍은 것\n(1°마다 하나, 시계 반대 방향으로 0° → 359°)\n로봇은 지도를 모른다: "어느 쪽으로 몇 m에 무언가"뿐',
+             fontsize=9, va='top')
+    ax1.set_xlim(-2.5, 2.5)
+    ax1.set_ylim(-2.5, 2.5)
+    ax1.set_aspect('equal')
+    ax1.grid(alpha=0.3)
+    ax1.set_xlabel('← 로봇 왼쪽   |   로봇 오른쪽 → (m)')
+    ax1.set_title(f'(가) LiDAR가 주는 것: robot_5의 스캔 한 장({f["t"]:.2f}초)', fontsize=10.5, loc='left')
+    ax1.set_xticks([-2, -1, 0, 1, 2])
+    ax1.set_xticklabels(['2\n(왼쪽)', '1', '0', '1', '2\n(오른쪽)'])
+    # (나) 지도 위
+    for r_ in range(h):
+        for c_ in range(w):
+            x0, y0 = c_ * 0.5, (h - 1 - r_) * 0.5
+            ax2.add_patch(Rectangle((x0, y0), 0.5, 0.5, fc='#7f7f7f' if rows[r_][c_] == '#' else 'white', ec='#dddddd', lw=0.6))
+    for g in seen:
+        x0, y0 = g[0] * 0.5, (h - 1 - g[1]) * 0.5
+        ax2.add_patch(Rectangle((x0, y0), 0.5, 0.5, fc='#ffd6d6', ec='#d62629', lw=2))
+        ax2.add_patch(Rectangle((x0 + 0.05, y0 + 0.05), 0.4, 0.4, fc='none', ec='#8c1a1a', lw=1.2, ls='--'))
+        ax2.text(x0 + 0.62, y0 + 0.25, f'← {g[1]}행{g[0]}열: {seen[g]}점 ≥ 3\n   → "이번 스캔에서 보임"', ha='left', va='center',
+                 fontsize=8.5, color='#d62629')
+    colors = {'far': ('#bbbbbb', '2 m보다 멂 → 버림'), 'robot': ('#9467bd', '다른 로봇 몸(중심 0.2 m 안) → 버림'),
+              'known': ('#1f78b5', '아는 선반·벽 면 4 cm 안 → 버림'), 'count': ('#d62629', '남은 점 → 칸으로 셈')}
+    from collections import Counter
+    cnt = Counter(o[2] for o in out)
+    for kind, (c, lab) in colors.items():
+        xs = [o[0] for o in out if o[2] == kind]
+        ys = [o[1] for o in out if o[2] == kind]
+        ax2.plot(xs, ys, '.', color=c, ms=4, label=f'{lab} ({cnt.get(kind, 0)}점)')
+    px, py, pyaw = f['pose']
+    ax2.add_patch(Circle((px, py), 0.105, fc='#cfe3f7', ec=CA, zorder=5))
+    ax2.annotate('', xy=(px + 0.3 * math.cos(pyaw), py + 0.3 * math.sin(pyaw)), xytext=(px, py),
+                 arrowprops=dict(arrowstyle='-|>', color=CA, lw=2), zorder=6)
+    rr, cc = lid_w2c(px, py, h)[1], lid_w2c(px, py, h)[0]
+    ax2.text(px - 0.2, py + 0.02, f'robot_5 ({rr}행{cc}열, 동쪽 봄)', ha='right', va='center', fontsize=8.5, color=CA)
+    for name, p in f['others'].items():
+        ax2.add_patch(Circle((p[0], p[1]), 0.105, fc='#eeeeee', ec='#555555'))
+        ax2.add_patch(Circle((p[0], p[1]), 0.2, fc='none', ec='#9467bd', ls=':', lw=1))
+        ax2.text(p[0], p[1] - 0.28, name, ha='center', fontsize=7.5)
+    circ = [i / 100 * 2 * math.pi for i in range(101)]
+    ax2.plot([org[0] + 2.0 * math.cos(a) for a in circ], [org[1] + 2.0 * math.sin(a) for a in circ], color='#888888', ls='--', lw=1)
+    ax2.text(org[0] + 0.3, org[1] - 2.15, 'd_detect 2 m(이 원 밖의 점은 버림)', fontsize=8.5, color='#777777')
+    ax2.set_xlim(0, w * 0.5)
+    ax2.set_ylim(0, h * 0.5)
+    ax2.set_aspect('equal')
+    ax2.set_xticks([c_ * 0.5 + 0.25 for c_ in range(w)])
+    ax2.set_xticklabels([f'{c_}열' for c_ in range(w)], fontsize=8)
+    ax2.set_yticks([(h - 1 - r_) * 0.5 + 0.25 for r_ in range(h)])
+    ax2.set_yticklabels([f'{r_}행' for r_ in range(h)], fontsize=8)
+    ax2.legend(fontsize=8.5, loc='upper left', bbox_to_anchor=(1.01, 1.0))
+    ax2.set_title('(나) 같은 점을 지도 위에: 버릴 점을 버리고, 남은 점을 칸으로 셈 (빨간 점선 = 실제 상자 0.4 m)', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-30. 스캔 한 장 → "이 칸에 무언가 있다" (7-6 base s2 ours, 상자가 생긴 뒤 첫 발견 스캔을 다시 계산)', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, 'fig30_lidar_scan')
+
+
+def fig_lidar_confirm():
+    data = lidar_samples()
+    fig, axes = plt.subplots(2, 1, figsize=(14, 6.4))
+    for ax, key, title in [(axes[0], 's2', '(가) 보통: 7-6 base s2 ours — 스캔이 빠짐없이 옴 → 처음 본 뒤 3.0초에 확정(16/16)'),
+                           (axes[1], 's3', '(나) 늦음: 7-6 base s3 ours — 스캔이 가끔 통째로 빠짐(0.4초 간격) → 8.2초에 확정(15/16)')]:
+        d = data[key]
+        tc, first, bins, win, hits, n = lid_confirm(d['sightings'])
+        last = win[1] + 1
+        cell = tuple(int(v) for v in d['cell'].split(','))
+        for b in range(0, last):
+            ok = b in bins
+            ax.add_patch(Rectangle((b - 0.45, 0), 0.9, 1, fc='#2ca02c' if ok else '#ffffff', ec='#2ca02c' if ok else '#d62629',
+                                   lw=1.2, alpha=0.85 if ok else 1))
+            if not ok and b <= win[1]:
+                ax.text(b, 0.5, '×', ha='center', va='center', color='#d62629', fontsize=12)
+        lo, idx = win
+        ax.add_patch(Rectangle((lo - 0.5, -0.15), idx - lo + 1, 1.3, fc='none', ec='#1f78b5', lw=2.2))
+        ax.text(idx + 0.7, 0.5, f'← 확정 순간의 창: 최근 {n}칸 중 {hits}칸 보임 ≥ 90%({math.ceil(0.9 * n)}칸)\n   = 처음 본 뒤 {tc - first:.1f}초', va='center',
+                fontsize=9, color='#1f78b5')
+        ax.set_xlim(-1, max(last, idx + 1) + 11)
+        ax.set_ylim(-0.4, 1.5)
+        ax.set_yticks([])
+        ax.set_xticks(range(0, last + 1, 5))
+        ax.set_xticklabels([f'{b}\n({b * 0.2:.1f}초)' for b in range(0, last + 1, 5)], fontsize=8)
+        ax.set_title(title + f'   [{cell[1]}행{cell[0]}열]', fontsize=10, loc='left')
+    axes[1].set_xlabel('0.2초 칸 번호 (처음 본 순간 = 0)   초록 = 그 칸 시간에 보임, × = 안 보임(스캔이 없었음)')
+    fig.suptitle('그림 34-31. 확정기의 미끄러지는 창 — 최근 3초(16칸) 중 15칸 이상 보이면 확정 (녹화를 다시 계산, 기록과 같음)', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    save(fig, 'fig31_lidar_confirm')
+
+
 # 7-6 base s2 ours 녹화에서 꺼낸 실제 값(recv = 녹화가 받은 컴퓨터 시각, 첫 메시지 기준 ms). ROS 없이도 다시 그릴 수 있게 적어 둠.
 WAIT_EVENTS = [(0.0, 6, 'odom', 32.505), (4.0, 5, 'odom', 32.509), (7.0, 4, 'odom', 32.512), (11.0, 3, 'odom', 32.516),
                (15.3, 2, 'odom', 32.520), (19.0, 1, 'odom', 32.524), (20.0, 1, 'scan', 32.524), (21.0, 2, 'scan', 32.525),
@@ -1369,4 +1648,7 @@ if __name__ == '__main__':
     fig_covered()
     fig_quaternion()
     fig_half_angle()
+    fig_lidar_flow()
+    fig_lidar_scan()
+    fig_lidar_confirm()
     print('그림 저장:', HERE)
