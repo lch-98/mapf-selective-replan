@@ -168,6 +168,29 @@ TEST(ObstacleConfirmer, ZeroWaitConfirmsAtOnceAndUnseenIsDroppedAfterOneSecond) 
     EXPECT_EQ(again[0].by, "b");
 }
 
+// 같은 LiDAR의 스캔이 몇 ms 간격으로 두 번 와도(lockstep에서 새 로봇이 뜨는 순간 실제로 생김, docs/34 34.6.7-3)
+// 같은 시간 칸이라 한 번만 센다 → 확정 시각·본 칸 수가 두 번 안 올 때와 똑같아야 한다. 놓친 칸을 채우지도 못한다.
+TEST(ObstacleConfirmer, DoubleScanInSameBinCountsOnce) {
+    for (const bool doubled : {false, true}) {
+        ObstacleConfirmer c(3.0);
+        int confirmed_at = -1, seen = -1;
+        for (int k = 0; k <= 20 && confirmed_at < 0; ++k) {
+            if (k == 1 || k == 2) continue;  // 2번 놓침 → 두 번 안 오면 17번째에 확정(위 테스트)
+            const double t = 1.0 + 0.2 * k;
+            c.observe(t, {{3, 2}}, "robot_1");
+            if (doubled) c.observe(t + 0.004, {{3, 2}}, "robot_1");  // 4 ms 뒤 한 번 더
+            for (const auto& ev : c.update(doubled ? t + 0.004 : t)) {
+                if (ev.kind == Kind::kConfirmed) {
+                    confirmed_at = k;
+                    seen = ev.bins_seen;
+                }
+            }
+        }
+        EXPECT_EQ(confirmed_at, 17) << doubled;
+        EXPECT_EQ(seen, 15) << doubled;
+    }
+}
+
 TEST(ObstacleConfirmer, HoldConfirmKeepsCandidate) {
     ObstacleConfirmer c(0.4);  // 3칸
     for (int k = 0; k < 3; ++k) c.observe(0.2 * k, {{0, 0}}, "a");
