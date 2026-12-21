@@ -1236,6 +1236,40 @@ def fig_quaternion():
     save(fig, 'fig27_quaternion')
 
 
+def fig_half_angle():
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 5.6))
+    steps = [(0, '#1f78b5'), (90, '#2ca02c'), (180, '#9467bd'), (270, '#ff7f0e'), (360, '#d62629')]
+    t = [i / 200 * 2 * math.pi for i in range(201)]
+    for ax in (ax1, ax2):
+        ax.plot([math.cos(a) for a in t], [math.sin(a) for a in t], color='#cccccc')
+        ax.plot(0, 0, 'o', color='#555555', ms=5)
+        ax.set_xlim(-1.75, 1.75)
+        ax.set_ylim(-1.6, 1.75)
+        ax.set_aspect('equal')
+        ax.axis('off')
+    for k, (deg, c) in enumerate(steps):
+        r = math.radians(deg)
+        off = 0.07 * k if deg == 360 else 0.0
+        ax1.annotate('', xy=((1 - off) * math.cos(r), (1 - off) * math.sin(r)), xytext=(0, 0),
+                     arrowprops=dict(arrowstyle='-|>', color=c, lw=2.2, mutation_scale=15))
+        lab = f'{deg}°' if deg != 360 else '360°(한 바퀴)\n= 0°와 같은 쪽'
+        ax1.text(1.3 * math.cos(r) + (0 if deg != 360 else 0.05), 1.3 * math.sin(r) + (0 if deg != 360 else -0.3), lab,
+                 ha='center', va='center', fontsize=10, color=c)
+        h = r / 2
+        ax2.plot(math.cos(h), math.sin(h), 'o', color=c, ms=12)
+        ax2.plot([0, math.cos(h)], [0, math.sin(h)], color=c, lw=1, ls='--')
+        ax2.text(1.33 * math.cos(h), 1.33 * math.sin(h),
+                 f'yaw {deg}° →\n점 {deg // 2}°\n(w {math.cos(h):+.2f}, z {math.sin(h):+.2f})', ha='center', va='center',
+                 fontsize=9, color=c)
+    ax1.set_title('(가) 로봇이 보는 쪽(위에서 봄): 0° → 90° → 180° → 270° → 360°', fontsize=10.5, loc='left')
+    ax2.set_title('(나) 쿼터니언의 점 (w, z): 로봇이 도는 각도의 절반만 움직인다', fontsize=10.5, loc='left')
+    ax2.text(0, -1.5, '로봇 한 바퀴(360°) = 점은 반 바퀴(180°) → 0°의 반대편 (w = -1)\n→ 그래서 반대편 점(-q)도 같은 방향', ha='center',
+             fontsize=9.5)
+    fig.suptitle('그림 34-28. 각도의 절반: 로봇이 90° 돌면 (w, z) 점은 45°만 돈다', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, 'fig28_half_angle')
+
+
 # 7-6 base s2 ours 녹화에서 꺼낸 실제 값(recv = 녹화가 받은 컴퓨터 시각, 첫 메시지 기준 ms). ROS 없이도 다시 그릴 수 있게 적어 둠.
 WAIT_EVENTS = [(0.0, 6, 'odom', 32.505), (4.0, 5, 'odom', 32.509), (7.0, 4, 'odom', 32.512), (11.0, 3, 'odom', 32.516),
                (15.3, 2, 'odom', 32.520), (19.0, 1, 'odom', 32.524), (20.0, 1, 'scan', 32.524), (21.0, 2, 'scan', 32.525),
@@ -1334,4 +1368,5 @@ if __name__ == '__main__':
     fig_who_reads_scan()
     fig_covered()
     fig_quaternion()
+    fig_half_angle()
     print('그림 저장:', HERE)
