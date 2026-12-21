@@ -1847,6 +1847,71 @@ def fig_scan_drop():
     save(fig, 'fig38_scan_drop')
 
 
+def fig_lockstep():
+    """질문 정리 34.6.7-4: lockstep이 우리 LiDAR에 하는 일 (Gazebo 11.10.2 소스 Sensor.cc)"""
+    fig = plt.figure(figsize=(15, 10.5))
+    gs = fig.add_gridspec(3, 2, height_ratios=[1, 1, 1.35])
+    G, R, GR = '#2ca02c', '#d62629', '#777777'
+
+    def lane(ax, wakes, scans, notes, title):
+        for w, extra in wakes:
+            ax.annotate('', xy=(w, 0.55), xytext=(w, 1.25),
+                        arrowprops=dict(arrowstyle='->', color=R if extra else GR, lw=1.8))
+            if extra:
+                ax.text(w + 8, 1.32, '새 로봇이 떠서 여분으로 깨움\n(실제로는 몇 ms 뒤, 그림은 넓힘)', ha='left', va='bottom', fontsize=8.5, color=R)
+            else:
+                ax.text(w, 1.32, '0.2초마다 깨움', ha='center' if w != 200 or len(wakes) == 3 else 'right', va='bottom', fontsize=8.5, color=GR)
+        for t, ok in scans:
+            ax.scatter([t], [0.3], s=130, c=G if ok else R, marker='o' if ok else 'X', zorder=5)
+        for t, txt, col in notes:
+            ax.text(t, -0.15, txt, ha='center', va='top', fontsize=8.8, color=col)
+        ax.axhline(0.3, color='#dddddd', lw=1, zorder=1)
+        ax.set_xlim(-30, 470)
+        ax.set_ylim(-0.75, 2.0)
+        ax.set_yticks([])
+        ax.set_xticks([0, 200, 400])
+        ax.set_xticklabels(['0', '200', '400 ms'])
+        ax.set_title(title, fontsize=10.5, loc='left')
+
+    a = fig.add_subplot(gs[0, 0])
+    lane(a, [(0, False), (200, False), (400, False)], [(0, True), (200, False), (400, True)],
+         [(0, '스캔', G), (200, '"지난 갱신 뒤 199.9 ms < 200"\n→ 건너뜀(빠짐)', R), (400, '스캔\n(0.4초 만에)', G)],
+         '(가) lockstep 끔 — 평소: 뒤 순서 센서가 1 ms도 안 되게 모자라 한 번 빠짐')
+    b = fig.add_subplot(gs[0, 1])
+    lane(b, [(0, False), (200, False), (400, False)], [(0, True), (200, True), (400, True)],
+         [(0, '스캔', G), (200, '검사 없이 스캔', G), (400, '스캔', G)],
+         '(나) lockstep 켬 — 평소: 깰 때마다 검사 없이 모두 스캔 → 빠짐 0')
+    c = fig.add_subplot(gs[1, 0])
+    lane(c, [(0, False), (200, False), (230, True), (400, False)], [(0, True), (200, True), (230, False), (400, True)],
+         [(0, '스캔', G), (170, '스캔', G), (280, '"5 ms < 200"\n→ 건너뜀(걸러짐)', R), (400, '스캔', G)],
+         '(다) lockstep 끔 — 새 로봇이 뜸: 여분으로 깨도 검사가 걸러 낸다')
+    d = fig.add_subplot(gs[1, 1])
+    lane(d, [(0, False), (200, False), (230, True), (400, False)], [(0, True), (200, True), (230, True), (400, True)],
+         [(0, '스캔', G), (170, '스캔', G), (280, '검사 없이\n한 번 더 스캔', R), (400, '스캔', G)],
+         '(라) lockstep 켬 — 새 로봇이 뜸: 걸러 내지 않아 5 ms 사이 두 번 스캔(34.6.7-3)')
+    t = fig.add_subplot(gs[2, :])
+    t.axis('off')
+    rows = [
+        ['LiDAR 스레드가 깨는 때', '0.2초(시뮬)마다 + 새 센서가 생길 때 한 번', '같음'],
+        ['깨어나서 LiDAR마다 하는 일', '"지난 갱신 뒤 0.2초 지났나?" 검사 → 모자라면 이번 차례 건너뜀', '검사 없이 모두 갱신(스캔)'],
+        ['스캔 빠짐', '가끔 — 뒤 순서 센서(7-6: 60개 실행에서 5,187번)', '0 (70개 실행)'],
+        ['여분으로 깼을 때', '검사가 걸러 냄 → 스캔 없음', '한 번 더 스캔(두 번 스캔) — 확정기는 한 번만 셈'],
+        ['물리가 센서를 기다리나', '아니오', '카메라 종류(IMAGE)만 기다림. 우리 LiDAR(RAY)는 아니오 → RTF 그대로'],
+    ]
+    tb = t.table(cellText=rows, colLabels=['', 'lockstep 끔 (7-6)', 'lockstep 켬 (우리 Gazebo 11.10.2)'],
+                 cellLoc='left', colWidths=[0.2, 0.4, 0.4], loc='center')
+    tb.auto_set_font_size(False)
+    tb.set_fontsize(10)
+    tb.scale(1, 2.0)
+    for (r, cidx), cell in tb.get_celld().items():
+        if r == 0 or cidx == 0:
+            cell.set_facecolor('#eeeeee')
+    t.set_title('(마) 정리 — 차이는 "깨어났을 때 0.2초 검사를 하느냐" 하나다', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-40. lockstep이 우리 LiDAR에 하는 일 — 점 = 한 LiDAR의 스캔(초록 = 나옴, 빨강 X = 안 나옴)', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    save(fig, 'fig40_lockstep')
+
+
 def fig_rtf():
     """질문 정리 34.6.7-2: RTF = 시뮬레이터 시계가 컴퓨터 시계를 얼마나 따라가나"""
     fig = plt.figure(figsize=(15, 9.8))
@@ -2037,4 +2102,5 @@ if __name__ == '__main__':
     fig_bin_number()
     fig_scan_drop()
     fig_rtf()
+    fig_lockstep()
     print('그림 저장:', HERE)
