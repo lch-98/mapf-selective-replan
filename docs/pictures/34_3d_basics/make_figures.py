@@ -15,7 +15,7 @@ import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import FancyArrowPatch, Rectangle  # noqa: E402
+from matplotlib.patches import Circle, FancyArrowPatch, Rectangle  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -1183,6 +1183,59 @@ def fig_covered():
     save(fig, 'fig26_covered')
 
 
+def fig_quaternion():
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 6.0))
+    dirs = [('동', 0, '#1f78b5'), ('북', 90, '#2ca02c'), ('서', 180, '#9467bd'), ('남', -90, '#d62629')]
+    # (가) 위에서 본 로봇 방향과 (z, w)
+    for name, deg, c in dirs:
+        r = math.radians(deg)
+        ax1.annotate('', xy=(1.0 * math.cos(r), 1.0 * math.sin(r)), xytext=(0, 0),
+                     arrowprops=dict(arrowstyle='-|>', color=c, lw=2.5, mutation_scale=18))
+        z, w = math.sin(r / 2), math.cos(r / 2)
+        ax1.text(1.28 * math.cos(r), 1.28 * math.sin(r), f'{name}: yaw {deg:+d}°\nz = {z:+.3f}\nw = {w:+.3f}', ha='center', va='center',
+                 fontsize=9.5, color=c)
+    ax1.add_patch(Circle((0, 0), 0.12, fc='#eeeeee', ec='#555555', zorder=5))
+    ax1.text(0.15, -0.22, '로봇(위에서 봄)', ha='left', va='top', fontsize=8.5)
+    ax1.text(0, -1.85, '회전축은 늘 "위를 향한 축" → x = 0, y = 0\nz = sin(yaw ÷ 2),  w = cos(yaw ÷ 2)', ha='center', fontsize=10)
+    ax1.set_xlim(-1.9, 1.9)
+    ax1.set_ylim(-2.1, 1.8)
+    ax1.set_aspect('equal')
+    ax1.axis('off')
+    ax1.set_title('(가) 바닥 로봇: 방향(yaw)마다 (z, w)', fontsize=11, loc='left')
+    # (나) (w, z) 원: 원 위 각도 = yaw의 절반
+    t = [i / 200 * 2 * math.pi for i in range(201)]
+    ax2.plot([math.cos(a) for a in t], [math.sin(a) for a in t], color='#bbbbbb')
+    ax2.axhline(0, color='#dddddd', lw=0.8)
+    ax2.axvline(0, color='#dddddd', lw=0.8)
+    for name, deg, c in dirs:
+        h = math.radians(deg) / 2
+        ax2.plot(math.cos(h), math.sin(h), 'o', color=c, ms=10)
+        ax2.plot(-math.cos(h), -math.sin(h), 'o', color=c, ms=10, mfc='white', mew=2)
+        ax2.text(1.2 * math.cos(h), 1.2 * math.sin(h), f'{name}(q)', ha='center', va='center', fontsize=9, color=c)
+        ax2.text(-1.2 * math.cos(h), -1.2 * math.sin(h), f'{name}(-q)', ha='center', va='center',
+                 fontsize=9, color=c)
+    real_w, real_z = -0.7059, 0.7083
+    ax2.plot(real_w, real_z, '*', color='black', ms=15)
+    ax2.annotate('7-6 녹화 robot_2 실제 값\n(z, w) = (0.708, -0.706)\n= 남(-q) → yaw -90.2°', xy=(real_w, real_z), xytext=(-1.75, 1.25),
+                 fontsize=9, arrowprops=dict(arrowstyle='->', color='black'))
+    h = math.radians(45) / 2
+    arc = [math.radians(i) for i in range(0, 46)]
+    ax2.plot([0.35 * math.cos(a) for a in arc], [0.35 * math.sin(a) for a in arc], color='#2ca02c', lw=1.5)
+    ax2.plot([0, math.cos(math.radians(45))], [0, math.sin(math.radians(45))], color='#2ca02c', lw=1, ls='--')
+    ax2.plot([0, 1], [0, 0], color='#1f78b5', lw=1, ls='--')
+    ax2.text(0.40, 0.08, '45°', fontsize=9, color='#2ca02c')
+    ax2.text(0.15, -0.30, '북은 yaw 90°인데\n원 위로는 절반인 45°', fontsize=8.5, color='#2ca02c')
+    ax2.set_xlabel('w = cos(yaw ÷ 2)')
+    ax2.set_ylabel('z = sin(yaw ÷ 2)')
+    ax2.set_xlim(-2.0, 1.6)
+    ax2.set_ylim(-1.45, 1.6)
+    ax2.set_aspect('equal')
+    ax2.set_title('(나) (w, z)는 원 위의 점: 원 위 각도 = yaw의 절반\n마주 보는 두 점(q와 -q)은 같은 방향', fontsize=11, loc='left')
+    fig.suptitle('그림 34-27. 쿼터니언 — 바닥 로봇은 z와 w만 쓴다(w는 각속도가 아니다)', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, 'fig27_quaternion')
+
+
 # 7-6 base s2 ours 녹화에서 꺼낸 실제 값(recv = 녹화가 받은 컴퓨터 시각, 첫 메시지 기준 ms). ROS 없이도 다시 그릴 수 있게 적어 둠.
 WAIT_EVENTS = [(0.0, 6, 'odom', 32.505), (4.0, 5, 'odom', 32.509), (7.0, 4, 'odom', 32.512), (11.0, 3, 'odom', 32.516),
                (15.3, 2, 'odom', 32.520), (19.0, 1, 'odom', 32.524), (20.0, 1, 'scan', 32.524), (21.0, 2, 'scan', 32.525),
@@ -1280,4 +1333,5 @@ if __name__ == '__main__':
     fig_physics_steps()
     fig_who_reads_scan()
     fig_covered()
+    fig_quaternion()
     print('그림 저장:', HERE)
