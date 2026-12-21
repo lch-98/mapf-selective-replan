@@ -1,0 +1,850 @@
+{
+ "abort_reason": "",
+ "action_log": [
+  {
+   "done_s": 2.62,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 0,
+   "plan_t": 0,
+   "pos_err_m": 0.001185824718463896,
+   "robot": "robot_3",
+   "to": [
+    5,
+    3
+   ]
+  },
+  {
+   "done_s": 3.0199999999999996,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 0,
+   "plan_t": 0,
+   "pos_err_m": 0.0061076639068061486,
+   "robot": "robot_5",
+   "to": [
+    2,
+    8
+   ]
+  },
+  {
+   "done_s": 3.7699999999999996,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 0,
+   "plan_t": 0,
+   "pos_err_m": 0.005956876878339805,
+   "robot": "robot_2",
+   "to": [
+    2,
+    3
+   ]
+  },
+  {
+   "done_s": 3.9700000000000006,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 0,
+   "pos_err_m": 0.004172065806623213,
+   "robot": "robot_6",
+   "to": [
+    4,
+    6
+   ]
+  },
+  {
+   "done_s": 4.02,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 0,
+   "plan_t": 0,
+   "pos_err_m": 0.0022145039896651953,
+   "robot": "robot_1",
+   "to": [
+    8,
+    9
+   ]
+  },
+  {
+   "done_s": 4.119999999999999,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 0,
+   "pos_err_m": 0.004516559569866492,
+   "robot": "robot_4",
+   "to": [
+    5,
+    7
+   ]
+  },
+  {
+   "done_s": 6.32,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 1,
+   "pos_err_m": 0.004838884111566662,
+   "robot": "robot_3",
+   "to": [
+    6,
+    3
+   ]
+  },
+  {
+   "done_s": 6.92,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 1,
+   "pos_err_m": 0.004869878496120149,
+   "robot": "robot_5",
+   "to": [
+    3,
+    8
+   ]
+  },
+  {
+   "done_s": 8.37,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 1,
+   "pos_err_m": 0.0035582189109377525,
+   "robot": "robot_2",
+   "to": [
+    3,
+    3
+   ]
+  },
+  {
+   "done_s": 8.82,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 1,
+   "pos_err_m": 0.004899382881298053,
+   "robot": "robot_1",
+   "to": [
+    9,
+    9
+   ]
+  },
+  {
+   "done_s": 9.97,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 1,
+   "pos_err_m": 0.005308544964010534,
+   "robot": "robot_6",
+   "to": [
+    4,
+    5
+   ]
+  },
+  {
+   "done_s": 10.07,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 0,
+   "plan_t": 1,
+   "pos_err_m": 0.0050073403145578935,
+   "robot": "robot_4",
+   "to": [
+    5,
+    6
+   ]
+  },
+  {
+   "done_s": 13.87,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 0,
+   "pos_err_m": 0.007873553703816226,
+   "robot": "robot_2",
+   "to": [
+    4,
+    3
+   ]
+  },
+  {
+   "done_s": 14.069999999999999,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 0,
+   "pos_err_m": 0.0041337006612870465,
+   "robot": "robot_6",
+   "to": [
+    4,
+    4
+   ]
+  },
+  {
+   "done_s": 14.319999999999999,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 0,
+   "pos_err_m": 0.004504656078402528,
+   "robot": "robot_5",
+   "to": [
+    4,
+    8
+   ]
+  },
+  {
+   "done_s": 15.020000000000001,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 0,
+   "pos_err_m": 0.009772076824524129,
+   "robot": "robot_3",
+   "to": [
+    6,
+    2
+   ]
+  },
+  {
+   "done_s": 16.020000000000003,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 0,
+   "pos_err_m": 0.0007359014617932348,
+   "robot": "robot_1",
+   "to": [
+    9,
+    8
+   ]
+  },
+  {
+   "done_s": 16.07,
+   "index": 0,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 0,
+   "pos_err_m": 0.0032660744933171136,
+   "robot": "robot_4",
+   "to": [
+    4,
+    6
+   ]
+  },
+  {
+   "done_s": 17.42,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 1,
+   "pos_err_m": 0.0029137848005899893,
+   "robot": "robot_2",
+   "to": [
+    5,
+    3
+   ]
+  },
+  {
+   "done_s": 18.72,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 1,
+   "pos_err_m": 0.004222648509980325,
+   "robot": "robot_6",
+   "to": [
+    5,
+    4
+   ]
+  },
+  {
+   "done_s": 18.72,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 1,
+   "pos_err_m": 0.004514979075261327,
+   "robot": "robot_3",
+   "to": [
+    6,
+    1
+   ]
+  },
+  {
+   "done_s": 19.92,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 1,
+   "pos_err_m": 0.008356984142008925,
+   "robot": "robot_1",
+   "to": [
+    9,
+    7
+   ]
+  },
+  {
+   "done_s": 20.82,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 1,
+   "pos_err_m": 0.003911506197755101,
+   "robot": "robot_4",
+   "to": [
+    4,
+    5
+   ]
+  },
+  {
+   "done_s": 20.97,
+   "index": 1,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 1,
+   "pos_err_m": 0.0049145817796348934,
+   "robot": "robot_5",
+   "to": [
+    4,
+    7
+   ]
+  },
+  {
+   "done_s": 21.020000000000003,
+   "index": 2,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 2,
+   "pos_err_m": 0.007474604773685899,
+   "robot": "robot_2",
+   "to": [
+    6,
+    3
+   ]
+  },
+  {
+   "done_s": 22.42,
+   "index": 2,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 2,
+   "pos_err_m": 0.004545859190367978,
+   "robot": "robot_6",
+   "to": [
+    6,
+    4
+   ]
+  },
+  {
+   "done_s": 23.770000000000003,
+   "index": 2,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 2,
+   "pos_err_m": 0.007815815440970944,
+   "robot": "robot_1",
+   "to": [
+    9,
+    6
+   ]
+  },
+  {
+   "done_s": 24.57,
+   "index": 3,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 3,
+   "pos_err_m": 0.002515394042953683,
+   "robot": "robot_2",
+   "to": [
+    7,
+    3
+   ]
+  },
+  {
+   "done_s": 24.67,
+   "index": 2,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 2,
+   "pos_err_m": 0.004574039841463907,
+   "robot": "robot_4",
+   "to": [
+    4,
+    4
+   ]
+  },
+  {
+   "done_s": 24.869999999999997,
+   "index": 2,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 2,
+   "pos_err_m": 0.001933289990114658,
+   "robot": "robot_5",
+   "to": [
+    4,
+    6
+   ]
+  },
+  {
+   "done_s": 28.120000000000005,
+   "index": 4,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 4,
+   "pos_err_m": 0.0023161977212431744,
+   "robot": "robot_2",
+   "to": [
+    8,
+    3
+   ]
+  },
+  {
+   "done_s": 28.410000000000004,
+   "index": 3,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 3,
+   "pos_err_m": 0.00497702223081238,
+   "robot": "robot_6",
+   "to": [
+    6,
+    5
+   ]
+  },
+  {
+   "done_s": 28.520000000000003,
+   "index": 3,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 3,
+   "pos_err_m": 0.004610738551678225,
+   "robot": "robot_1",
+   "to": [
+    9,
+    5
+   ]
+  },
+  {
+   "done_s": 28.92,
+   "index": 3,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 3,
+   "pos_err_m": 0.0037075231518414755,
+   "robot": "robot_5",
+   "to": [
+    4,
+    5
+   ]
+  },
+  {
+   "done_s": 29.42,
+   "index": 3,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 3,
+   "pos_err_m": 0.004067578334822704,
+   "robot": "robot_4",
+   "to": [
+    5,
+    4
+   ]
+  },
+  {
+   "done_s": 32.02,
+   "index": 4,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 4,
+   "pos_err_m": 0.0010027631822641535,
+   "robot": "robot_4",
+   "to": [
+    6,
+    4
+   ]
+  },
+  {
+   "done_s": 32.72,
+   "index": 5,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 5,
+   "pos_err_m": 0.0043746078492851335,
+   "robot": "robot_2",
+   "to": [
+    9,
+    3
+   ]
+  },
+  {
+   "done_s": 33.67,
+   "index": 4,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 4,
+   "pos_err_m": 0.004011519778618942,
+   "robot": "robot_5",
+   "to": [
+    4,
+    4
+   ]
+  },
+  {
+   "done_s": 34.67,
+   "index": 5,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 5,
+   "pos_err_m": 0.004677163913725578,
+   "robot": "robot_4",
+   "to": [
+    7,
+    4
+   ]
+  },
+  {
+   "done_s": 35.42,
+   "index": 4,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 4,
+   "pos_err_m": 0.004845612649735411,
+   "robot": "robot_1",
+   "to": [
+    8,
+    5
+   ]
+  },
+  {
+   "done_s": 38.47,
+   "index": 6,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 6,
+   "pos_err_m": 0.003844005553099141,
+   "robot": "robot_2",
+   "to": [
+    9,
+    4
+   ]
+  },
+  {
+   "done_s": 38.57,
+   "index": 6,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 6,
+   "pos_err_m": 0.004249900612937478,
+   "robot": "robot_4",
+   "to": [
+    8,
+    4
+   ]
+  },
+  {
+   "done_s": 40.17,
+   "index": 5,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 5,
+   "pos_err_m": 0.005532626846474612,
+   "robot": "robot_5",
+   "to": [
+    5,
+    4
+   ]
+  },
+  {
+   "done_s": 42.02,
+   "index": 7,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 7,
+   "pos_err_m": 0.0033124043169954188,
+   "robot": "robot_2",
+   "to": [
+    9,
+    5
+   ]
+  },
+  {
+   "done_s": 43.27,
+   "index": 7,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 7,
+   "pos_err_m": 0.00344129090411636,
+   "robot": "robot_4",
+   "to": [
+    8,
+    3
+   ]
+  },
+  {
+   "done_s": 45.52,
+   "index": 6,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 6,
+   "pos_err_m": 0.006078797596369976,
+   "robot": "robot_5",
+   "to": [
+    5,
+    3
+   ]
+  },
+  {
+   "done_s": 45.620000000000005,
+   "index": 8,
+   "kind": "MOVE",
+   "passed_through": true,
+   "plan_epoch": 1,
+   "plan_t": 8,
+   "pos_err_m": 0.0030789090031251645,
+   "robot": "robot_2",
+   "to": [
+    9,
+    6
+   ]
+  },
+  {
+   "done_s": 47.17,
+   "index": 8,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 8,
+   "pos_err_m": 0.004590282464174983,
+   "robot": "robot_4",
+   "to": [
+    8,
+    2
+   ]
+  },
+  {
+   "done_s": 49.52,
+   "index": 7,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 7,
+   "pos_err_m": 0.0031711601689614457,
+   "robot": "robot_5",
+   "to": [
+    5,
+    2
+   ]
+  },
+  {
+   "done_s": 50.22,
+   "index": 9,
+   "kind": "MOVE",
+   "passed_through": false,
+   "plan_epoch": 1,
+   "plan_t": 9,
+   "pos_err_m": 0.00323200655889108,
+   "robot": "robot_2",
+   "to": [
+    9,
+    7
+   ]
+  }
+ ],
+ "all_done": true,
+ "contact_examples": [],
+ "contacts": 0,
+ "cross_edges": 17,
+ "d_detect": 2.0,
+ "detection": "lidar",
+ "estops": 0,
+ "held_cell_hits": 0,
+ "late_cancels": 0,
+ "late_scans": 0,
+ "makespan_s": 50.25,
+ "method": "full",
+ "obstacles": [
+  {
+   "bins_seen": 16,
+   "bins_total": 16,
+   "cell": [
+    5,
+    5
+   ],
+   "changed_robots": [
+    "robot_4",
+    "robot_5",
+    "robot_6"
+   ],
+   "compute_ms": 0.220978,
+   "confirm_s": 5.15,
+   "detect_s": 2.106,
+   "detected_by": "robot_2",
+   "detection": "lidar",
+   "drops": 0,
+   "first_detect_s": 2.106,
+   "method": "full",
+   "new_plan_steps": 10,
+   "phantom": false,
+   "plan_check_violations": 0,
+   "replan_s": 10.1,
+   "sim_detect_s": 2.0,
+   "sim_detected_by": "robot_3",
+   "spawn_s": 2.0,
+   "success": true
+  }
+ ],
+ "order_mismatches": [],
+ "pass_through": true,
+ "phantom_detections": 0,
+ "phantoms_confirmed": 0,
+ "plan_check_violations": 0,
+ "plan_makespan_s_at_dt_nom": 42.0,
+ "plan_makespan_steps": 12,
+ "replans": 1,
+ "robots": {
+  "robot_1": {
+   "adg_wait_s": 1.3100000000000005,
+   "cancels": 0,
+   "contacts": 0,
+   "estop": false,
+   "finish_s": 35.45,
+   "max_pos_err_m": 0.008356984142008925,
+   "passes": 4,
+   "scans": 251,
+   "state_time_s": {
+    "DONE": 14.850000000000001,
+    "MOVE": 34.15,
+    "STOP": 1.25
+   }
+  },
+  "robot_2": {
+   "adg_wait_s": 1.7600000000000016,
+   "cancels": 1,
+   "contacts": 0,
+   "estop": false,
+   "finish_s": 50.25,
+   "max_pos_err_m": 0.007873553703816226,
+   "passes": 9,
+   "scans": 251,
+   "state_time_s": {
+    "DONE": 0.04999999999999716,
+    "MOVE": 48.5,
+    "STOP": 1.700000000000001
+   }
+  },
+  "robot_3": {
+   "adg_wait_s": 3.7799999999999994,
+   "cancels": 0,
+   "contacts": 0,
+   "estop": false,
+   "finish_s": 18.75,
+   "max_pos_err_m": 0.009772076824524129,
+   "passes": 2,
+   "scans": 251,
+   "state_time_s": {
+    "DONE": 31.549999999999997,
+    "MOVE": 14.950000000000003,
+    "STOP": 3.75
+   }
+  },
+  "robot_4": {
+   "adg_wait_s": 0.1500000000000039,
+   "cancels": 0,
+   "contacts": 0,
+   "estop": false,
+   "finish_s": 47.2,
+   "max_pos_err_m": 0.0050073403145578935,
+   "passes": 5,
+   "scans": 251,
+   "state_time_s": {
+    "DONE": 3.1000000000000014,
+    "MOVE": 47.15
+   }
+  },
+  "robot_5": {
+   "adg_wait_s": 3.8000000000000043,
+   "cancels": 1,
+   "contacts": 0,
+   "estop": false,
+   "finish_s": 49.550000000000004,
+   "max_pos_err_m": 0.0061076639068061486,
+   "passes": 4,
+   "scans": 251,
+   "state_time_s": {
+    "DONE": 0.75,
+    "MOVE": 45.85,
+    "STOP": 3.1500000000000004,
+    "YIELD": 0.5
+   }
+  },
+  "robot_6": {
+   "adg_wait_s": 0.22000000000000064,
+   "cancels": 0,
+   "contacts": 0,
+   "estop": false,
+   "finish_s": 28.450000000000003,
+   "max_pos_err_m": 0.005308544964010534,
+   "passes": 1,
+   "scans": 251,
+   "state_time_s": {
+    "DONE": 21.85,
+    "MOVE": 28.299999999999997,
+    "STOP": 0.10000000000000142
+   }
+  }
+ },
+ "scenario": "open10_r6_s28_ob1",
+ "t_wait": 3.0
+}

@@ -1,0 +1,196 @@
+{
+ "scenario": "open10_r6_s9",
+ "method": "ours",
+ "drop_cross_edges": false,
+ "checks": {
+  "모든 동작 완료": true,
+  "계획 검사 (가) 통과": true,
+  "몸 겹침 0 (기록)": true,
+  "접촉 0 (Gazebo 센서)": true,
+  "칸 이탈 0": true,
+  "선반/벽 겹침 0": true,
+  "비상 정지 0": true,
+  "칸 사용 순서 = 계획": true,
+  "늦은 취소 0": true,
+  "오탐 확정 0 (LiDAR)": true
+ },
+ "obstacles": [],
+ "state_time_s": {
+  "robot_1": {
+   "DONE": 31.2,
+   "MOVE": 23.3
+  },
+  "robot_2": {
+   "DONE": 36.0,
+   "MOVE": 18.5
+  },
+  "robot_3": {
+   "DONE": 13.200000000000003,
+   "MOVE": 41.3
+  },
+  "robot_4": {
+   "DONE": 0.04999999999999716,
+   "MOVE": 45.4,
+   "YIELD": 9.05
+  },
+  "robot_5": {
+   "DONE": 23.299999999999997,
+   "MOVE": 31.200000000000003
+  },
+  "robot_6": {
+   "DONE": 13.700000000000003,
+   "MOVE": 38.449999999999996,
+   "YIELD": 2.349999999999998
+  }
+ },
+ "all_ok": true,
+ "body_overlap_samples": 0,
+ "min_body_gap_m": 0.2427,
+ "escape_samples": 0,
+ "shelf_overlap_samples": 0,
+ "analysis": {
+  "robots": {
+   "robot_1": {
+    "samples": 1091,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0046,
+    "max_overshoot_m": 0.0052,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_2": {
+    "samples": 1091,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0049,
+    "max_overshoot_m": 0.0004,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_3": {
+    "samples": 1091,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0055,
+    "max_overshoot_m": 0.0044,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_4": {
+    "samples": 1091,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.005,
+    "max_overshoot_m": 0.0054,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_5": {
+    "samples": 1091,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0051,
+    "max_overshoot_m": 0.0023,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_6": {
+    "samples": 1091,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0054,
+    "max_overshoot_m": 0.0044,
+    "shelf_or_wall_overlap_samples": 0
+   }
+  },
+  "pairs": {
+   "robot_1|robot_2": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 1.1011
+   },
+   "robot_1|robot_3": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 1.8503
+   },
+   "robot_1|robot_4": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.2427
+   },
+   "robot_1|robot_5": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.362
+   },
+   "robot_1|robot_6": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.3038
+   },
+   "robot_2|robot_3": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.4863
+   },
+   "robot_2|robot_4": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.3622
+   },
+   "robot_2|robot_5": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.8401
+   },
+   "robot_2|robot_6": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.3195
+   },
+   "robot_3|robot_4": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.6819
+   },
+   "robot_3|robot_5": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.8383
+   },
+   "robot_3|robot_6": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 1.2752
+   },
+   "robot_4|robot_5": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 1.8158
+   },
+   "robot_4|robot_6": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.3527
+   },
+   "robot_5|robot_6": {
+    "checked": 1091,
+    "overlap_samples": 0,
+    "min_distance_m": 0.8251
+   }
+  }
+ },
+ "makespan_s": 54.5,
+ "plan_makespan_steps": 14,
+ "cross_edges": 13,
+ "actions": 53,
+ "pass_through": true,
+ "moves": 53,
+ "passed_moves": 34,
+ "cancels": 0,
+ "sum_finish_s": 209.85,
+ "detection": "lidar",
+ "phantoms_confirmed": 0,
+ "held_cell_hits": 0,
+ "phantom_detections": 0,
+ "late_scans": 0,
+ "t_wait": 3.0,
+ "d_detect": 2.0
+}

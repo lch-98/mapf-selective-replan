@@ -1,0 +1,300 @@
+[INFO] [launch]: All log files can be found below /home/lee/.ros/log/2026-12-22-02-17-49-874011-lee-ThinkPad-E15-Gen-3-816410
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [gzserver-1]: process started with pid [816429]
+[INFO] [cell_follower-2]: process started with pid [816431]
+[INFO] [cell_follower-3]: process started with pid [816433]
+[INFO] [cell_follower-4]: process started with pid [816435]
+[INFO] [cell_follower-5]: process started with pid [816437]
+[INFO] [cell_follower-6]: process started with pid [816439]
+[INFO] [cell_follower-7]: process started with pid [816441]
+[INFO] [static_transform_publisher-8]: process started with pid [816443]
+[INFO] [static_transform_publisher-9]: process started with pid [816445]
+[INFO] [static_transform_publisher-10]: process started with pid [816447]
+[INFO] [static_transform_publisher-11]: process started with pid [816453]
+[INFO] [static_transform_publisher-12]: process started with pid [816494]
+[INFO] [static_transform_publisher-13]: process started with pid [816512]
+[INFO] [ros2-14]: process started with pid [816539]
+[INFO] [robot_state_publisher-15]: process started with pid [816589]
+[INFO] [spawn_entity.py-16]: process started with pid [816591]
+[cell_follower-2] [INFO] [1797873470.319452861] [robot_1.cell_follower]: 최고 선속도 0.17 m/s, 최고 각속도 1.47 rad/s
+[cell_follower-3] [INFO] [1797873470.318163170] [robot_2.cell_follower]: 최고 선속도 0.21 m/s, 최고 각속도 1.46 rad/s
+[cell_follower-4] [INFO] [1797873470.334110063] [robot_3.cell_follower]: 최고 선속도 0.17 m/s, 최고 각속도 0.95 rad/s
+[cell_follower-5] [INFO] [1797873470.329237366] [robot_4.cell_follower]: 최고 선속도 0.17 m/s, 최고 각속도 0.95 rad/s
+[cell_follower-6] [INFO] [1797873470.329934803] [robot_5.cell_follower]: 최고 선속도 0.19 m/s, 최고 각속도 1.48 rad/s
+[cell_follower-7] [INFO] [1797873470.335429927] [robot_6.cell_follower]: 최고 선속도 0.17 m/s, 최고 각속도 1.46 rad/s
+[static_transform_publisher-8] [INFO] [1797873470.338547508] [world_to_robot_1_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-8] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-8] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-8] from 'world' to 'robot_1/odom'
+[static_transform_publisher-9] [INFO] [1797873470.331897766] [world_to_robot_2_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-9] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-9] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-9] from 'world' to 'robot_2/odom'
+[static_transform_publisher-10] [INFO] [1797873470.350935143] [world_to_robot_3_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-10] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-10] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-10] from 'world' to 'robot_3/odom'
+[static_transform_publisher-11] [INFO] [1797873470.349460162] [world_to_robot_4_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-11] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-11] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-11] from 'world' to 'robot_4/odom'
+[static_transform_publisher-12] [INFO] [1797873470.353202126] [world_to_robot_5_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-12] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-12] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-12] from 'world' to 'robot_5/odom'
+[static_transform_publisher-13] [INFO] [1797873470.363052562] [world_to_robot_6_odom]: Spinning until stopped - publishing transform
+[static_transform_publisher-13] translation: ('0.000000', '0.000000', '0.000000')
+[static_transform_publisher-13] rotation: ('0.000000', '0.000000', '0.000000', '1.000000')
+[static_transform_publisher-13] from 'world' to 'robot_6/odom'
+[robot_state_publisher-15] [INFO] [1797873470.419479688] [robot_1.robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-15] [INFO] [1797873470.419593879] [robot_1.robot_state_publisher]: got segment base_link
+[robot_state_publisher-15] [INFO] [1797873470.419609104] [robot_1.robot_state_publisher]: got segment base_scan
+[robot_state_publisher-15] [INFO] [1797873470.419621466] [robot_1.robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-15] [INFO] [1797873470.419634387] [robot_1.robot_state_publisher]: got segment imu_link
+[robot_state_publisher-15] [INFO] [1797873470.419646260] [robot_1.robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-15] [INFO] [1797873470.419658272] [robot_1.robot_state_publisher]: got segment wheel_right_link
+[ros2-14] stdin is not a terminal device. Keyboard handling disabled.[INFO] [1797873470.608346350] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[ros2-14] [INFO] [1797873470.610352894] [rosbag2_storage]: Opened database '/home/lee/mapf-selective-replan/ros2/results/7_6_lockstep/twait0/corridor10_r6_s4_ob1_full/bag/bag_0.db3' for READ_WRITE.
+[ros2-14] [INFO] [1797873470.611174928] [rosbag2_recorder]: Listening for topics...
+[ros2-14] [INFO] [1797873470.611194833] [rosbag2_recorder]: Event publisher thread: Starting
+[ros2-14] [INFO] [1797873470.611440395] [rosbag2_recorder]: Recording...
+[spawn_entity.py-16] [INFO] [1797873470.702946358] [robot_1.spawn_entity]: Spawn Entity started
+[spawn_entity.py-16] [INFO] [1797873470.703304016] [robot_1.spawn_entity]: Loading entity XML from file /tmp/mapf_tb3_pzzmoof4/robot_1.sdf
+[spawn_entity.py-16] [INFO] [1797873470.703960036] [robot_1.spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-16] [INFO] [1797873470.704253091] [robot_1.spawn_entity]: Waiting for service /spawn_entity
+[ros2-14] [INFO] [1797873470.714389247] [rosbag2_recorder]: Subscribed to topic '/tf'
+[ros2-14] [INFO] [1797873470.716255061] [rosbag2_recorder]: Subscribed to topic '/tf_static'
+[ros2-14] [INFO] [1797873470.818579112] [rosbag2_recorder]: Subscribed to topic '/clock'
+[INFO] [robot_state_publisher-17]: process started with pid [816655]
+[INFO] [spawn_entity.py-18]: process started with pid [816668]
+[robot_state_publisher-17] [INFO] [1797873470.864167966] [robot_2.robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-17] [INFO] [1797873470.864268677] [robot_2.robot_state_publisher]: got segment base_link
+[robot_state_publisher-17] [INFO] [1797873470.864283414] [robot_2.robot_state_publisher]: got segment base_scan
+[robot_state_publisher-17] [INFO] [1797873470.864295845] [robot_2.robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-17] [INFO] [1797873470.864307718] [robot_2.robot_state_publisher]: got segment imu_link
+[robot_state_publisher-17] [INFO] [1797873470.864319592] [robot_2.robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-17] [INFO] [1797873470.864331674] [robot_2.robot_state_publisher]: got segment wheel_right_link
+[spawn_entity.py-18] [INFO] [1797873471.200114673] [robot_2.spawn_entity]: Spawn Entity started
+[spawn_entity.py-18] [INFO] [1797873471.200599094] [robot_2.spawn_entity]: Loading entity XML from file /tmp/mapf_tb3_pzzmoof4/robot_2.sdf
+[spawn_entity.py-18] [INFO] [1797873471.201537762] [robot_2.spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-18] [INFO] [1797873471.202002418] [robot_2.spawn_entity]: Waiting for service /spawn_entity
+[gzserver-1] [INFO] [1797873471.310929556] [gazebo.gazebo_ros_state]: Publishing states of gazebo models at [/gazebo/model_states]
+[gzserver-1] [INFO] [1797873471.311736993] [gazebo.gazebo_ros_state]: Publishing states of gazebo links at [/gazebo/link_states]
+[INFO] [robot_state_publisher-19]: process started with pid [816733]
+[INFO] [spawn_entity.py-20]: process started with pid [816735]
+[robot_state_publisher-19] [INFO] [1797873471.367261140] [robot_3.robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-19] [INFO] [1797873471.367352632] [robot_3.robot_state_publisher]: got segment base_link
+[robot_state_publisher-19] [INFO] [1797873471.367366321] [robot_3.robot_state_publisher]: got segment base_scan
+[robot_state_publisher-19] [INFO] [1797873471.367377915] [robot_3.robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-19] [INFO] [1797873471.367390207] [robot_3.robot_state_publisher]: got segment imu_link
+[robot_state_publisher-19] [INFO] [1797873471.367402639] [robot_3.robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-19] [INFO] [1797873471.367415070] [robot_3.robot_state_publisher]: got segment wheel_right_link
+[spawn_entity.py-18] [INFO] [1797873471.456442221] [robot_2.spawn_entity]: Calling service /spawn_entity
+[spawn_entity.py-16] [INFO] [1797873471.459120081] [robot_1.spawn_entity]: Calling service /spawn_entity
+[spawn_entity.py-20] [INFO] [1797873471.651795057] [robot_3.spawn_entity]: Spawn Entity started
+[spawn_entity.py-20] [INFO] [1797873471.652144753] [robot_3.spawn_entity]: Loading entity XML from file /tmp/mapf_tb3_pzzmoof4/robot_3.sdf
+[spawn_entity.py-20] [INFO] [1797873471.652842957] [robot_3.spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-20] [INFO] [1797873471.653143415] [robot_3.spawn_entity]: Waiting for service /spawn_entity
+[spawn_entity.py-20] [INFO] [1797873471.656993424] [robot_3.spawn_entity]: Calling service /spawn_entity
+[gzserver-1] [INFO] [1797873471.811420788] [robot_2.body_bumper]: Publishing contact states to [/robot_2/bumper_states]
+[INFO] [robot_state_publisher-21]: process started with pid [816759]
+[INFO] [spawn_entity.py-22]: process started with pid [816761]
+[gzserver-1] [INFO] [1797873471.822416413] [robot_2.turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-18] [INFO] [1797873471.837056295] [robot_2.spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [robot_2]
+[robot_state_publisher-21] [INFO] [1797873471.873650969] [robot_4.robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-21] [INFO] [1797873471.873772633] [robot_4.robot_state_publisher]: got segment base_link
+[robot_state_publisher-21] [INFO] [1797873471.873788347] [robot_4.robot_state_publisher]: got segment base_scan
+[robot_state_publisher-21] [INFO] [1797873471.873801198] [robot_4.robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-21] [INFO] [1797873471.873813630] [robot_4.robot_state_publisher]: got segment imu_link
+[robot_state_publisher-21] [INFO] [1797873471.873825992] [robot_4.robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-21] [INFO] [1797873471.873838004] [robot_4.robot_state_publisher]: got segment wheel_right_link
+[ros2-14] [INFO] [1797873472.036505679] [rosbag2_recorder]: Subscribed to topic '/robot_2/scan'
+[gzserver-1] [INFO] [1797873472.059136608] [robot_2.turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1797873472.059226773] [robot_2.turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1797873472.060276629] [robot_2.turtlebot3_diff_drive]: Subscribed to [/robot_2/cmd_vel]
+[gzserver-1] [INFO] [1797873472.062963778] [robot_2.turtlebot3_diff_drive]: Advertise odometry on [/robot_2/odom]
+[gzserver-1] [INFO] [1797873472.065339225] [robot_2.turtlebot3_diff_drive]: Publishing odom transforms between [robot_2/odom] and [robot_2/base_footprint]
+[gzserver-1] [INFO] [1797873472.076074202] [robot_2.turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1797873472.076156126] [robot_2.turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[INFO] [spawn_entity.py-18]: process has finished cleanly [pid 816668]
+[ros2-14] [INFO] [1797873472.138371151] [rosbag2_recorder]: Subscribed to topic '/robot_2/joint_states'
+[ros2-14] [INFO] [1797873472.140373575] [rosbag2_recorder]: Subscribed to topic '/robot_2/odom'
+[spawn_entity.py-22] [INFO] [1797873472.174564308] [robot_4.spawn_entity]: Spawn Entity started
+[spawn_entity.py-22] [INFO] [1797873472.174936702] [robot_4.spawn_entity]: Loading entity XML from file /tmp/mapf_tb3_pzzmoof4/robot_4.sdf
+[spawn_entity.py-22] [INFO] [1797873472.175598031] [robot_4.spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-22] [INFO] [1797873472.175908965] [robot_4.spawn_entity]: Waiting for service /spawn_entity
+[spawn_entity.py-22] [INFO] [1797873472.179897748] [robot_4.spawn_entity]: Calling service /spawn_entity
+[INFO] [robot_state_publisher-23]: process started with pid [816798]
+[INFO] [spawn_entity.py-24]: process started with pid [816800]
+[robot_state_publisher-23] [INFO] [1797873472.367585208] [robot_5.robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-23] [INFO] [1797873472.367716929] [robot_5.robot_state_publisher]: got segment base_link
+[robot_state_publisher-23] [INFO] [1797873472.367737043] [robot_5.robot_state_publisher]: got segment base_scan
+[robot_state_publisher-23] [INFO] [1797873472.367752688] [robot_5.robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-23] [INFO] [1797873472.367767494] [robot_5.robot_state_publisher]: got segment imu_link
+[robot_state_publisher-23] [INFO] [1797873472.367781812] [robot_5.robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-23] [INFO] [1797873472.367796199] [robot_5.robot_state_publisher]: got segment wheel_right_link
+[gzserver-1] [INFO] [1797873472.449024366] [robot_1.body_bumper]: Publishing contact states to [/robot_1/bumper_states]
+[gzserver-1] [INFO] [1797873472.457137077] [robot_1.turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-16] [INFO] [1797873472.463486431] [robot_1.spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [robot_1]
+[ros2-14] [INFO] [1797873472.648825543] [rosbag2_recorder]: Subscribed to topic '/robot_1/scan'
+[INFO] [spawn_entity.py-16]: process has finished cleanly [pid 816591]
+[gzserver-1] [INFO] [1797873472.669927363] [robot_1.turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1797873472.670025141] [robot_1.turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1797873472.670410107] [robot_1.turtlebot3_diff_drive]: Subscribed to [/robot_1/cmd_vel]
+[spawn_entity.py-24] [INFO] [1797873472.670301363] [robot_5.spawn_entity]: Spawn Entity started
+[gzserver-1] [INFO] [1797873472.670882165] [robot_1.turtlebot3_diff_drive]: Advertise odometry on [/robot_1/odom]
+[gzserver-1] [INFO] [1797873472.671590357] [robot_1.turtlebot3_diff_drive]: Publishing odom transforms between [robot_1/odom] and [robot_1/base_footprint]
+[spawn_entity.py-24] [INFO] [1797873472.671100699] [robot_5.spawn_entity]: Loading entity XML from file /tmp/mapf_tb3_pzzmoof4/robot_5.sdf
+[spawn_entity.py-24] [INFO] [1797873472.672631204] [robot_5.spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[spawn_entity.py-24] [INFO] [1797873472.673138392] [robot_5.spawn_entity]: Waiting for service /spawn_entity
+[gzserver-1] [INFO] [1797873472.679896947] [robot_1.turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1797873472.679996052] [robot_1.turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[spawn_entity.py-24] [INFO] [1797873472.680307615] [robot_5.spawn_entity]: Calling service /spawn_entity
+[ros2-14] [INFO] [1797873472.751644071] [rosbag2_recorder]: Subscribed to topic '/robot_1/joint_states'
+[ros2-14] [INFO] [1797873472.752516740] [rosbag2_recorder]: Subscribed to topic '/robot_1/odom'
+[INFO] [robot_state_publisher-25]: process started with pid [816828]
+[INFO] [spawn_entity.py-26]: process started with pid [816830]
+[robot_state_publisher-25] [INFO] [1797873472.869060925] [robot_6.robot_state_publisher]: got segment base_footprint
+[robot_state_publisher-25] [INFO] [1797873472.869165477] [robot_6.robot_state_publisher]: got segment base_link
+[robot_state_publisher-25] [INFO] [1797873472.869180633] [robot_6.robot_state_publisher]: got segment base_scan
+[robot_state_publisher-25] [INFO] [1797873472.869192576] [robot_6.robot_state_publisher]: got segment caster_back_link
+[robot_state_publisher-25] [INFO] [1797873472.869205077] [robot_6.robot_state_publisher]: got segment imu_link
+[robot_state_publisher-25] [INFO] [1797873472.869216811] [robot_6.robot_state_publisher]: got segment wheel_left_link
+[robot_state_publisher-25] [INFO] [1797873472.869228684] [robot_6.robot_state_publisher]: got segment wheel_right_link
+[gzserver-1] [INFO] [1797873472.972617886] [robot_3.body_bumper]: Publishing contact states to [/robot_3/bumper_states]
+[gzserver-1] [INFO] [1797873472.980874819] [robot_3.turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-20] [INFO] [1797873473.061367906] [robot_3.spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [robot_3]
+[ros2-14] [INFO] [1797873473.160691569] [rosbag2_recorder]: Subscribed to topic '/robot_3/scan'
+[gzserver-1] [INFO] [1797873473.167778169] [robot_3.turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1797873473.167902068] [robot_3.turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[spawn_entity.py-26] [INFO] [1797873473.168487828] [robot_6.spawn_entity]: Spawn Entity started
+[gzserver-1] [INFO] [1797873473.168570800] [robot_3.turtlebot3_diff_drive]: Subscribed to [/robot_3/cmd_vel]
+[spawn_entity.py-26] [INFO] [1797873473.169049144] [robot_6.spawn_entity]: Loading entity XML from file /tmp/mapf_tb3_pzzmoof4/robot_6.sdf
+[spawn_entity.py-26] [INFO] [1797873473.170269762] [robot_6.spawn_entity]: Waiting for service /spawn_entity, timeout = 30
+[gzserver-1] [INFO] [1797873473.169131906] [robot_3.turtlebot3_diff_drive]: Advertise odometry on [/robot_3/odom]
+[gzserver-1] [INFO] [1797873473.170588868] [robot_3.turtlebot3_diff_drive]: Publishing odom transforms between [robot_3/odom] and [robot_3/base_footprint]
+[spawn_entity.py-26] [INFO] [1797873473.170769827] [robot_6.spawn_entity]: Waiting for service /spawn_entity
+[spawn_entity.py-26] [INFO] [1797873473.176866216] [robot_6.spawn_entity]: Calling service /spawn_entity
+[gzserver-1] [INFO] [1797873473.180318617] [robot_3.turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1797873473.180404522] [robot_3.turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[INFO] [spawn_entity.py-20]: process has finished cleanly [pid 816735]
+[ros2-14] [INFO] [1797873473.263504300] [rosbag2_recorder]: Subscribed to topic '/robot_3/joint_states'
+[ros2-14] [INFO] [1797873473.265024189] [rosbag2_recorder]: Subscribed to topic '/robot_3/odom'
+[gzserver-1] [INFO] [1797873473.499554506] [robot_4.body_bumper]: Publishing contact states to [/robot_4/bumper_states]
+[gzserver-1] [INFO] [1797873473.508146678] [robot_4.turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-22] [INFO] [1797873473.559478802] [robot_4.spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [robot_4]
+[gzserver-1] [INFO] [1797873473.664955146] [robot_4.turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1797873473.665066543] [robot_4.turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1797873473.665522049] [robot_4.turtlebot3_diff_drive]: Subscribed to [/robot_4/cmd_vel]
+[gzserver-1] [INFO] [1797873473.666053892] [robot_4.turtlebot3_diff_drive]: Advertise odometry on [/robot_4/odom]
+[gzserver-1] [INFO] [1797873473.667121976] [robot_4.turtlebot3_diff_drive]: Publishing odom transforms between [robot_4/odom] and [robot_4/base_footprint]
+[ros2-14] [INFO] [1797873473.673773465] [rosbag2_recorder]: Subscribed to topic '/robot_4/scan'
+[gzserver-1] [INFO] [1797873473.674493460] [robot_4.turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1797873473.674568679] [robot_4.turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[ros2-14] [INFO] [1797873473.677022488] [rosbag2_recorder]: Subscribed to topic '/robot_4/odom'
+[ros2-14] [INFO] [1797873473.779238704] [rosbag2_recorder]: Subscribed to topic '/robot_4/joint_states'
+[INFO] [spawn_entity.py-22]: process has finished cleanly [pid 816761]
+[gzserver-1] [INFO] [1797873474.024329464] [robot_5.body_bumper]: Publishing contact states to [/robot_5/bumper_states]
+[gzserver-1] [INFO] [1797873474.033868336] [robot_5.turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-24] [INFO] [1797873474.060475547] [robot_5.spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [robot_5]
+[gzserver-1] [INFO] [1797873474.166847956] [robot_5.turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1797873474.166940426] [robot_5.turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1797873474.167388459] [robot_5.turtlebot3_diff_drive]: Subscribed to [/robot_5/cmd_vel]
+[gzserver-1] [INFO] [1797873474.167983578] [robot_5.turtlebot3_diff_drive]: Advertise odometry on [/robot_5/odom]
+[gzserver-1] [INFO] [1797873474.169018139] [robot_5.turtlebot3_diff_drive]: Publishing odom transforms between [robot_5/odom] and [robot_5/base_footprint]
+[gzserver-1] [INFO] [1797873474.177228208] [robot_5.turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1797873474.177300844] [robot_5.turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[ros2-14] [INFO] [1797873474.187393349] [rosbag2_recorder]: Subscribed to topic '/robot_5/scan'
+[ros2-14] [INFO] [1797873474.188650565] [rosbag2_recorder]: Subscribed to topic '/robot_5/joint_states'
+[ros2-14] [INFO] [1797873474.190193502] [rosbag2_recorder]: Subscribed to topic '/robot_5/odom'
+[INFO] [spawn_entity.py-24]: process has finished cleanly [pid 816800]
+[gzserver-1] [INFO] [1797873474.551468414] [robot_6.body_bumper]: Publishing contact states to [/robot_6/bumper_states]
+[gzserver-1] [INFO] [1797873474.559295892] [robot_6.turtlebot3_imu]: <initial_orientation_as_reference> is unset, using default value of false to comply with REP 145 (world as orientation reference)
+[spawn_entity.py-26] [INFO] [1797873474.564938801] [robot_6.spawn_entity]: Spawn status: SpawnEntity: Successfully spawned entity [robot_6]
+[ros2-14] [INFO] [1797873474.702939530] [rosbag2_recorder]: Subscribed to topic '/robot_6/scan'
+[gzserver-1] [INFO] [1797873474.771653231] [robot_6.turtlebot3_diff_drive]: Wheel pair 1 separation set to [0.160000m]
+[gzserver-1] [INFO] [1797873474.771757085] [robot_6.turtlebot3_diff_drive]: Wheel pair 1 diameter set to [0.066000m]
+[gzserver-1] [INFO] [1797873474.772271188] [robot_6.turtlebot3_diff_drive]: Subscribed to [/robot_6/cmd_vel]
+[gzserver-1] [INFO] [1797873474.772874618] [robot_6.turtlebot3_diff_drive]: Advertise odometry on [/robot_6/odom]
+[gzserver-1] [INFO] [1797873474.774484393] [robot_6.turtlebot3_diff_drive]: Publishing odom transforms between [robot_6/odom] and [robot_6/base_footprint]
+[gzserver-1] [INFO] [1797873474.783382820] [robot_6.turtlebot3_joint_state]: Going to publish joint [wheel_left_joint]
+[gzserver-1] [INFO] [1797873474.783464255] [robot_6.turtlebot3_joint_state]: Going to publish joint [wheel_right_joint]
+[ros2-14] [INFO] [1797873474.805822802] [rosbag2_recorder]: Subscribed to topic '/robot_6/joint_states'
+[ros2-14] [INFO] [1797873474.807647898] [rosbag2_recorder]: Subscribed to topic '/robot_6/odom'
+[INFO] [spawn_entity.py-26]: process has finished cleanly [pid 816830]
+[ros2-14] [INFO] [1797873478.087617695] [rosbag2_recorder]: Subscribed to topic '/mapf/markers'
+[ros2-14] [INFO] [1797873478.087687188] [rosbag2_recorder]: All requested topics are subscribed. Stopping discovery...
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[robot_state_publisher-21] [INFO] [1797873578.112534165] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-23] [INFO] [1797873578.112539823] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-17] [INFO] [1797873578.112537937] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[static_transform_publisher-10] [INFO] [1797873578.112549880] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [robot_state_publisher-25]: sending signal 'SIGINT' to process[robot_state_publisher-25]
+[INFO] [robot_state_publisher-23]: sending signal 'SIGINT' to process[robot_state_publisher-23]
+[INFO] [robot_state_publisher-21]: sending signal 'SIGINT' to process[robot_state_publisher-21]
+[INFO] [robot_state_publisher-19]: sending signal 'SIGINT' to process[robot_state_publisher-19]
+[INFO] [robot_state_publisher-17]: sending signal 'SIGINT' to process[robot_state_publisher-17]
+[INFO] [robot_state_publisher-15]: sending signal 'SIGINT' to process[robot_state_publisher-15]
+[INFO] [ros2-14]: sending signal 'SIGINT' to process[ros2-14]
+[INFO] [static_transform_publisher-13]: sending signal 'SIGINT' to process[static_transform_publisher-13]
+[INFO] [static_transform_publisher-12]: sending signal 'SIGINT' to process[static_transform_publisher-12]
+[INFO] [static_transform_publisher-11]: sending signal 'SIGINT' to process[static_transform_publisher-11]
+[ERROR] [static_transform_publisher-13]: process has died [pid 816512, exit code -2, cmd '/opt/ros/humble/lib/tf2_ros/static_transform_publisher --frame-id world --child-frame-id robot_6/odom --ros-args -r __node:=world_to_robot_6_odom --params-file /tmp/launch_params_hlwb2xd3'].
+[INFO] [static_transform_publisher-10]: sending signal 'SIGINT' to process[static_transform_publisher-10]
+[ERROR] [static_transform_publisher-12]: process has died [pid 816494, exit code -2, cmd '/opt/ros/humble/lib/tf2_ros/static_transform_publisher --frame-id world --child-frame-id robot_5/odom --ros-args -r __node:=world_to_robot_5_odom --params-file /tmp/launch_params_f5z8msl_'].
+[INFO] [static_transform_publisher-9]: sending signal 'SIGINT' to process[static_transform_publisher-9]
+[ERROR] [static_transform_publisher-11]: process has died [pid 816453, exit code -2, cmd '/opt/ros/humble/lib/tf2_ros/static_transform_publisher --frame-id world --child-frame-id robot_4/odom --ros-args -r __node:=world_to_robot_4_odom --params-file /tmp/launch_params_79yl3kcl'].
+[INFO] [static_transform_publisher-8]: sending signal 'SIGINT' to process[static_transform_publisher-8]
+[ERROR] [static_transform_publisher-10]: process has died [pid 816447, exit code -2, cmd '/opt/ros/humble/lib/tf2_ros/static_transform_publisher --frame-id world --child-frame-id robot_3/odom --ros-args -r __node:=world_to_robot_3_odom --params-file /tmp/launch_params_jn0xwjkd'].
+[INFO] [cell_follower-7]: sending signal 'SIGINT' to process[cell_follower-7]
+[ERROR] [static_transform_publisher-9]: process has died [pid 816445, exit code -2, cmd '/opt/ros/humble/lib/tf2_ros/static_transform_publisher --frame-id world --child-frame-id robot_2/odom --ros-args -r __node:=world_to_robot_2_odom --params-file /tmp/launch_params_83szh6ct'].
+[INFO] [cell_follower-6]: sending signal 'SIGINT' to process[cell_follower-6]
+[ERROR] [static_transform_publisher-8]: process has died [pid 816443, exit code -2, cmd '/opt/ros/humble/lib/tf2_ros/static_transform_publisher --frame-id world --child-frame-id robot_1/odom --ros-args -r __node:=world_to_robot_1_odom --params-file /tmp/launch_params_w1uiayri'].
+[INFO] [cell_follower-5]: sending signal 'SIGINT' to process[cell_follower-5]
+[INFO] [cell_follower-4]: sending signal 'SIGINT' to process[cell_follower-4]
+[INFO] [cell_follower-3]: sending signal 'SIGINT' to process[cell_follower-3]
+[INFO] [cell_follower-2]: sending signal 'SIGINT' to process[cell_follower-2]
+[INFO] [gzserver-1]: sending signal 'SIGINT' to process[gzserver-1]
+[cell_follower-3] [INFO] [1797873578.112565873] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-6] [INFO] [1797873578.112572508] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-4] [INFO] [1797873578.112573905] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-15] [INFO] [1797873578.112639277] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-19] [INFO] [1797873578.112904115] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2-14] [INFO] [1797873578.112927443] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[ros2-14] [INFO] [1797873578.123655506] [rosbag2_recorder]: Event publisher thread: Exiting
+[ros2-14] [INFO] [1797873578.125052265] [rosbag2_recorder]: Recording stopped
+[static_transform_publisher-8] [INFO] [1797873578.112977938] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-2] [INFO] [1797873578.113017538] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[static_transform_publisher-12] [INFO] [1797873578.113131240] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-25] [INFO] [1797873578.113209323] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-7] [INFO] [1797873578.113455304] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[static_transform_publisher-13] [INFO] [1797873578.113465291] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-5] [INFO] [1797873578.114526602] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[static_transform_publisher-11] [INFO] [1797873578.114574304] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[static_transform_publisher-9] [INFO] [1797873578.118727354] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-25] [INFO] [1797873578.175339912] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-23] [INFO] [1797873578.179421725] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-21] [INFO] [1797873578.183671925] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-19] [INFO] [1797873578.188506838] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-17] [INFO] [1797873578.192129583] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[robot_state_publisher-15] [INFO] [1797873578.196093504] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-7] [INFO] [1797873578.232229112] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-6] [INFO] [1797873578.237134914] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-5] [INFO] [1797873578.240809691] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-4] [INFO] [1797873578.244208035] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-3] [INFO] [1797873578.247929676] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[cell_follower-2] [INFO] [1797873578.251725907] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[INFO] [cell_follower-7]: process has finished cleanly [pid 816441]
+[INFO] [cell_follower-4]: process has finished cleanly [pid 816435]
+[INFO] [cell_follower-2]: process has finished cleanly [pid 816431]
+[INFO] [cell_follower-3]: process has finished cleanly [pid 816433]
+[INFO] [cell_follower-5]: process has finished cleanly [pid 816437]
+[INFO] [cell_follower-6]: process has finished cleanly [pid 816439]
+[INFO] [robot_state_publisher-19]: process has finished cleanly [pid 816733]
+[INFO] [robot_state_publisher-23]: process has finished cleanly [pid 816798]
+[INFO] [robot_state_publisher-21]: process has finished cleanly [pid 816759]
+[INFO] [robot_state_publisher-15]: process has finished cleanly [pid 816589]
+[INFO] [robot_state_publisher-17]: process has finished cleanly [pid 816655]
+[INFO] [robot_state_publisher-25]: process has finished cleanly [pid 816828]
+[INFO] [ros2-14]: process has finished cleanly [pid 816539]
+[INFO] [gzserver-1]: process has finished cleanly [pid 816429]

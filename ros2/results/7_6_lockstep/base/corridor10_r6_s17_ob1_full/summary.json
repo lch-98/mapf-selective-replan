@@ -1,0 +1,237 @@
+{
+ "scenario": "corridor10_r6_s17_ob1",
+ "method": "full",
+ "drop_cross_edges": false,
+ "checks": {
+  "모든 동작 완료": true,
+  "계획 검사 (가) 통과": true,
+  "몸 겹침 0 (기록)": true,
+  "접촉 0 (Gazebo 센서)": true,
+  "칸 이탈 0": true,
+  "선반/벽 겹침 0": true,
+  "비상 정지 0": true,
+  "칸 사용 순서 = 계획": true,
+  "늦은 취소 0": true,
+  "오탐 확정 0 (LiDAR)": true,
+  "재계획 성공 + 새 계획 검사 통과": true
+ },
+ "obstacles": [
+  {
+   "bins_seen": 16,
+   "bins_total": 16,
+   "cell": [
+    5,
+    5
+   ],
+   "changed_robots": [
+    "robot_2",
+    "robot_3",
+    "robot_4",
+    "robot_5",
+    "robot_6"
+   ],
+   "compute_ms": 0.288165,
+   "confirm_s": 5.150000000000001,
+   "detect_s": 2.1240000000000006,
+   "detected_by": "robot_4",
+   "detection": "lidar",
+   "drops": 0,
+   "first_detect_s": 2.1240000000000006,
+   "method": "full",
+   "new_plan_steps": 20,
+   "phantom": false,
+   "plan_check_violations": 0,
+   "replan_s": 12.350000000000001,
+   "sim_detect_s": 6.500000000000001,
+   "sim_detected_by": "robot_4",
+   "spawn_s": 2.0,
+   "success": true
+  }
+ ],
+ "state_time_s": {
+  "robot_1": {
+   "DONE": 40.599999999999994,
+   "MOVE": 45.9,
+   "STOP": 4.3999999999999995,
+   "YIELD": 6.450000000000003
+  },
+  "robot_2": {
+   "DONE": 44.599999999999994,
+   "MOVE": 40.95,
+   "STOP": 5.8,
+   "YIELD": 6.0
+  },
+  "robot_3": {
+   "DONE": 51.25,
+   "MOVE": 37.89999999999999,
+   "STOP": 7.2,
+   "YIELD": 1.0
+  },
+  "robot_4": {
+   "DONE": 0.04999999999999716,
+   "MOVE": 86.94999999999999,
+   "STOP": 1.5,
+   "YIELD": 8.850000000000001
+  },
+  "robot_5": {
+   "DONE": 11.950000000000003,
+   "MOVE": 85.39999999999999
+  },
+  "robot_6": {
+   "DONE": 39.9,
+   "MOVE": 44.199999999999996,
+   "STOP": 4.149999999999999,
+   "YIELD": 9.100000000000001
+  }
+ },
+ "all_ok": true,
+ "body_overlap_samples": 0,
+ "min_body_gap_m": 0.2774,
+ "escape_samples": 0,
+ "shelf_overlap_samples": 0,
+ "analysis": {
+  "robots": {
+   "robot_1": {
+    "samples": 1948,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0056,
+    "max_overshoot_m": 0.0034,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_2": {
+    "samples": 1948,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0061,
+    "max_overshoot_m": 0.0018,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_3": {
+    "samples": 1948,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0053,
+    "max_overshoot_m": 0.0049,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_4": {
+    "samples": 1948,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0049,
+    "max_overshoot_m": 0.0049,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_5": {
+    "samples": 1948,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0069,
+    "max_overshoot_m": 0.0034,
+    "shelf_or_wall_overlap_samples": 0
+   },
+   "robot_6": {
+    "samples": 1948,
+    "escape_samples": 0,
+    "max_escape_m": 0.0,
+    "max_cross_m": 0.0049,
+    "max_overshoot_m": 0.0,
+    "shelf_or_wall_overlap_samples": 0
+   }
+  },
+  "pairs": {
+   "robot_1|robot_2": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 2.8718
+   },
+   "robot_1|robot_3": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 0.8827
+   },
+   "robot_1|robot_4": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 1.3101
+   },
+   "robot_1|robot_5": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 0.3361
+   },
+   "robot_1|robot_6": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 0.9537
+   },
+   "robot_2|robot_3": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 0.3492
+   },
+   "robot_2|robot_4": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 0.2872
+   },
+   "robot_2|robot_5": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 1.3682
+   },
+   "robot_2|robot_6": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 0.2925
+   },
+   "robot_3|robot_4": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 1.8617
+   },
+   "robot_3|robot_5": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 2.3869
+   },
+   "robot_3|robot_6": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 0.2774
+   },
+   "robot_4|robot_5": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 2.2954
+   },
+   "robot_4|robot_6": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 1.8103
+   },
+   "robot_5|robot_6": {
+    "checked": 1948,
+    "overlap_samples": 0,
+    "min_distance_m": 2.898
+   }
+  }
+ },
+ "makespan_s": 97.35,
+ "plan_makespan_steps": 16,
+ "cross_edges": 36,
+ "actions": 84,
+ "pass_through": true,
+ "moves": 84,
+ "passed_moves": 54,
+ "cancels": 3,
+ "sum_finish_s": 396.05,
+ "detection": "lidar",
+ "phantoms_confirmed": 0,
+ "held_cell_hits": 0,
+ "phantom_detections": 0,
+ "late_scans": 0,
+ "t_wait": 3.0,
+ "d_detect": 2.0
+}
