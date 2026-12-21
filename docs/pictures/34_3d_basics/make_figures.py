@@ -1912,6 +1912,60 @@ def fig_lockstep():
     save(fig, 'fig40_lockstep')
 
 
+def fig_lockstep_easy():
+    """질문 정리 34.6.7-4 3-2: 사진사 비유 — 센서 6개를 한 줄로 찍는 스레드, 6번 센서의 숫자"""
+    fig, axes = plt.subplots(2, 1, figsize=(15, 8.6))
+    G, R, GR = '#2ca02c', '#d62629', '#777777'
+    # 순서대로 찍는 시각(ms, 종이 울린 뒤): 1회차는 앞 손님이 느림, 2회차는 빠름, 3회차 보통
+    offs = [[0, 0.8, 1.7, 2.5, 3.4, 4.2], [0, 0.7, 1.5, 2.3, 3.2, 4.1], [0, 0.8, 1.7, 2.5, 3.4, 4.2]]
+    for ax, on in zip(axes, [False, True]):
+        last6 = None
+        for rnd, bell in enumerate([0, 200, 400]):
+            ax.axvline(bell, color='#bbbbbb', lw=1, ls='--')
+            ax.text(bell, 6.75, f'종 {bell} ms\n(스레드가 깸)', ha='center', fontsize=9, color=GR)
+            for k in range(6):
+                t = bell + offs[rnd][k]
+                x = bell + k * 12  # 보기 좋게 옆으로 벌림(실제 간격은 약 0.8 ms)
+                y = 5 - k
+                if k < 5:
+                    ax.add_patch(plt.Rectangle((x - 5, y - 0.3), 10, 0.6, color='#cfe8cf'))
+                    continue
+                if last6 is None:
+                    take = True
+                    txt = f'{t:.1f} ms에 찍음\n(기록: {t:.1f})'
+                else:
+                    gap = t - last6
+                    take = on or gap >= 200 - 1e-9
+                    if on:
+                        txt = f'{t:.1f} ms — 묻지 않고 찍음'
+                    else:
+                        txt = (f'{t:.1f} - {last6:.1f} = {gap:.1f} ms\n' + ('≥ 200 → 찍음' if take else '< 200 → "아직" → 안 찍음'))
+                ax.add_patch(plt.Rectangle((x - 5, y - 0.3), 10, 0.6, color=G if take else '#ffffff', ec=G if take else R,
+                                           lw=2, ls='-' if take else '--'))
+                if not take:
+                    ax.text(x, y, '없음', ha='center', va='center', fontsize=8, color=R)
+                ax.text(x + 8, y, txt, va='center', fontsize=9.5, color=G if take else R)
+                if take:
+                    last6 = t
+        for k in range(6):
+            ax.text(-12, 5 - k, f'로봇 {k + 1} LiDAR' + (' (맨 뒤)' if k == 5 else ''), ha='right', va='center', fontsize=9.5,
+                    color='#000000' if k == 5 else GR)
+        ax.set_xlim(-60, 560)
+        ax.set_ylim(-0.7, 7.4)
+        ax.set_yticks([])
+        ax.set_xticks([0, 200, 400])
+        ax.set_xticklabels(['0', '200', '400 ms'])
+        ax.set_title(('(나) lockstep 켬: 규칙 = "종이 울리면 묻지 말고 모두 찍는다" → 맨 뒤 LiDAR도 매번 찍힘(간격은 종이 정하므로 여전히 약 0.2초)'
+                      if on else
+                      '(가) lockstep 끔: 규칙 = "이 LiDAR를 마지막으로 찍은 지 200 ms가 안 됐으면 이번엔 건너뛴다"\n'
+                      '     2회차는 앞 LiDAR들이 0.1 ms 빨리 끝나서 맨 뒤 차례가 0.1 ms 일찍 옴 → 199.9 ms → 안 찍음 → 다음 사진은 3회차(0.4초 공백)'),
+                     fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-41. 사진사 비유 — Gazebo의 LiDAR 스레드 = 종이 울릴 때마다 줄 선 6명을 차례로 찍는 사진사 한 명\n'
+                 '(칸 사이를 보기 좋게 벌렸다. 실제로 6개를 다 찍는 데는 약 4 ms. 초록 칸 = 사진(스캔)이 만들어짐, 빨간 점선 칸 = 안 만들어짐)', fontsize=11.5)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    save(fig, 'fig41_lockstep_easy')
+
+
 def fig_rtf():
     """질문 정리 34.6.7-2: RTF = 시뮬레이터 시계가 컴퓨터 시계를 얼마나 따라가나"""
     fig = plt.figure(figsize=(15, 9.8))
@@ -2103,4 +2157,5 @@ if __name__ == '__main__':
     fig_scan_drop()
     fig_rtf()
     fig_lockstep()
+    fig_lockstep_easy()
     print('그림 저장:', HERE)
