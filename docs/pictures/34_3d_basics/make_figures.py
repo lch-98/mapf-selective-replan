@@ -1558,6 +1558,197 @@ def fig_lidar_push():
     save(fig, 'fig32_lidar_push')
 
 
+def fig_success_checks():
+    """질문 정리 34.6.5-2: 3D 실험의 '성공' = 재계획 성공이 아니라 실행 전체가 바르게 끝남"""
+    body = '\n'.join([
+        node('run', '실행 한 번 (로봇 6대, 장애물 1개)', C_DATA),
+        node('c1', '① 모두 목적지 도착', C_OK),
+        node('c2', '② 계획 검사 위반 0\n(재계획한 계획이 규칙에 맞나)', C_OK),
+        node('c3', '③ 접촉 0 (Gazebo 충돌)', C_OK),
+        node('c4', '④ 순서 어김 0 (ADG 약속)', C_OK),
+        node('c5', '⑤ 비상 정지 0', C_OK),
+        node('c6', '⑥ 늦은 취소 0', C_OK),
+        node('c7', '⑦ 오탐 확정 0\n(없는 장애물을 확정하지 않음)', C_BAD),
+        node('ok', '모두 통과 = 성공\n하나라도 어기면 = 실패', 'white', penwidth='2'),
+        node('rp', '재계획 자체가 답을 못 찾음\n→ ①이 안 됨 → 실패', C_EXEC),
+        edge('run', 'c1'), edge('run', 'c2'), edge('run', 'c3'), edge('run', 'c4'), edge('run', 'c5'), edge('run', 'c6'), edge('run', 'c7'),
+        edge('c1', 'ok'), edge('c2', 'ok'), edge('c3', 'ok'), edge('c4', 'ok'), edge('c5', 'ok'), edge('c6', 'ok'), edge('c7', 'ok'),
+        edge('rp', 'c1', style='dashed'),
+        'labelloc=t; label="그림 34-33. 3D 실험의 성공 = 실행 전체가 바르게 끝남 (재계획은 그중 한 부분). 빨강 = 감지(눈)가 맞았나를 보는 검사";',
+    ])
+    dot('fig33_success_checks', body, 'rankdir=TB;')
+
+
+def fig_push_topdown():
+    """질문 정리 34.6.4-1: 위에서 본 그림 — 칸을 꽉 채운 물체, 안 밀면/2 cm 밀면, 우리 상자"""
+    import random
+    rng = random.Random(0)  # 흔한 경우(밀면 앞 칸 1점). 앞 칸 3점 이상이 나올 확률은 한 스캔에 약 4.5%
+    lid = (2.25 - 0.032, 2.25)
+    angs = [math.radians(d) for d in range(-17, 18)]  # 1°마다, 칸 앞면(x = 3.0, y 2.0~2.5)에 맞는 광선
+    noise = [rng.gauss(0, 0.01) for _ in angs]
+
+    def hits(face):
+        out = []
+        for a, e in zip(angs, noise):
+            r = (face - lid[0]) / math.cos(a) + e
+            out.append((a, lid[0] + r * math.cos(a), lid[1] + r * math.sin(a)))
+        return out
+
+    fig = plt.figure(figsize=(15, 10))
+    gs = fig.add_gridspec(2, 3, height_ratios=[1, 1.15])
+    ax = fig.add_subplot(gs[0, :])
+    for col in range(3, 8):
+        for row in range(4, 7):
+            x0, y0 = col * 0.5, (9 - row) * 0.5
+            ax.add_patch(Rectangle((x0, y0), 0.5, 0.5, fc='white', ec='#999999', lw=1))
+            ax.text(x0 + 0.02, y0 + 0.46, f'{row}행{col}열', fontsize=8, color='#777777', va='top')
+    ax.add_patch(Rectangle((3.0, 2.0), 0.5, 0.5, fc='#d9d9d9', ec='#333333', hatch='//', lw=1.5))
+    ax.text(3.25, 2.25, '물체\n(칸을 꽉 채움)', ha='center', va='center', fontsize=10, bbox=dict(fc='white', ec='none', pad=1))
+    ax.add_patch(Rectangle((2.5, 2.0), 0.5, 0.5, fc='#fde0e0', ec='#d62629', lw=2))
+    ax.text(2.75, 2.06, '앞 칸 (빈 칸)', ha='center', fontsize=10, color='#d62629')
+    ax.add_patch(Circle((2.25, 2.25), 0.105, fc='#cfe3fb', ec='#1f78b5', lw=1.5))
+    ax.text(2.25, 2.25, '로봇', ha='center', va='center', fontsize=9)
+    for a, x, y in hits(3.0):
+        ax.plot([lid[0], x], [lid[1], y], color='#ff800d', lw=0.5, alpha=0.6)
+    ax.add_patch(Rectangle((2.93, 1.97), 0.14, 0.56, fc='none', ec='#1f78b5', lw=1.5, ls='--'))
+    ax.text(2.93, 2.56, '아래에서 크게 확대', color='#1f78b5', fontsize=9)
+    ax.set_xlim(1.5, 4.0)
+    ax.set_ylim(1.5, 3.0)
+    ax.set_aspect('equal')
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_title('(가) 위에서 본 지도: 로봇(5행4열)이 동쪽을 보고, 광선 35개(1°마다)가 물체 앞면 = 5행5열과 5행6열의 경계(x = 3.00)에 맞는다', fontsize=11,
+                 loc='left')
+
+    panels = [(gs[1, 0], 3.0, 0.0, '(나) 칸을 꽉 채운 물체, 안 밀면'), (gs[1, 1], 3.0, 0.02, '(다) 칸을 꽉 채운 물체, 2 cm 밀면'),
+              (gs[1, 2], 3.05, 0.0, '(라) 우리 상자(0.4 m, 앞면 x = 3.05), 안 밀어도')]
+    for spec, face, push, title in panels:
+        a2 = fig.add_subplot(spec)
+        a2.add_patch(Rectangle((2.90, 2.0), 0.10, 0.5, fc='#fde0e0', ec='none'))
+        a2.add_patch(Rectangle((face, 2.0), 3.12 - face, 0.5, fc='#d9d9d9', ec='#333333', hatch='//', lw=1))
+        a2.axvline(3.0, color='#d62629', lw=2, ls='--')
+        a2.text(2.995, 2.515, '칸 경계', color='#d62629', ha='right', fontsize=9)
+        a2.text(2.91, 2.46, '앞 칸\n5행5열', fontsize=9, color='#d62629', va='top')
+        a2.text(3.11, 2.46, '물체 칸\n5행6열', fontsize=9, ha='right', va='top', bbox=dict(fc='white', ec='none', pad=1))
+        front = 0
+        for a, x, y in hits(face):
+            px, py = x + push * math.cos(a), y + push * math.sin(a)
+            if push:
+                a2.plot([x, px], [y, py], color='#888888', lw=0.8)
+                a2.scatter([x], [y], s=10, facecolors='none', edgecolors='#888888', zorder=4)
+            ok = px >= 3.0
+            front += not ok
+            a2.scatter([px], [py], s=22 if ok else 34, c='#2ca02c' if ok else '#d62629', marker='o' if ok else 'x', zorder=5)
+        n = len(angs)
+        verdict = (f'앞 칸 {front}점 ≥ 3 → 앞 칸도 "보임"\n→ 스캔마다 이러니 3초 뒤 빈 칸이 확정 = 오탐' if front >= 3
+                   else f'앞 칸 {front}점 < 3 → 앞 칸은 안 보임\n물체 칸 {n - front}점 → 바르게 5행6열만')
+        a2.text(2.905, 2.02, f'물체 칸 {n - front}점 / 앞 칸 {front}점\n' + verdict, fontsize=9,
+                color='#d62629' if front >= 3 else '#2ca02c', bbox=dict(fc='white', ec='#cccccc', pad=3))
+        a2.set_xlim(2.90, 3.12)
+        a2.set_ylim(1.98, 2.54)
+        a2.set_yticks([])
+        a2.set_xticks([2.95, 3.0, 3.05, 3.1])
+        a2.set_xlabel('x (m)')
+        a2.set_title(title, fontsize=10, loc='left')
+    fig.suptitle('그림 34-34. 위에서 본 2 cm 밀기 — 점은 물체 겉면에 찍히고 잡음(1 cm)으로 앞뒤로 흩어진다. 회색 ○ = 찍힌 자리, 선 = 2 cm 밀기',
+                 fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, 'fig34_push_topdown')
+
+
+def fig_time_vs_map():
+    """질문 정리 34.6.6-1: '16칸 중 15칸'의 칸 = 시간 칸(0.2초), 지도 칸이 아님"""
+    fig = plt.figure(figsize=(15, 8.2))
+    gs = fig.add_gridspec(2, 1, height_ratios=[1.25, 1])
+    ax = fig.add_subplot(gs[0])
+    for col in range(2, 9):
+        for row in range(4, 7):
+            x0, y0 = col * 0.5, (9 - row) * 0.5
+            ax.add_patch(Rectangle((x0, y0), 0.5, 0.5, fc='white', ec='#999999', lw=1))
+            ax.text(x0 + 0.02, y0 + 0.47, f'{row}행{col}열', fontsize=7, color='#999999', va='top')
+    ax.add_patch(Rectangle((3.0, 2.0), 0.5, 0.5, fc='#fff6c7', ec='#d62629', lw=2.5))
+    ax.add_patch(Rectangle((3.05, 2.05), 0.4, 0.4, fc='#c0392b', ec='none'))
+    ax.text(3.25, 2.53, '지도 칸 5행6열 (0.5 m × 0.5 m)', ha='center', fontsize=10, color='#d62629')
+    ax.text(3.25, 1.96, '상자', ha='center', va='top', fontsize=9, color='#c0392b')
+    ax.add_patch(Circle((2.25, 2.25), 0.105, fc='#cfe3fb', ec='#1f78b5', lw=1.5))
+    ax.text(2.25, 2.25, 'r5', ha='center', va='center', fontsize=9)
+    ax.add_patch(Circle((4.25, 2.75), 0.105, fc='#ffe0c0', ec='#ff800d', lw=1.5))
+    ax.text(4.25, 2.75, 'r2', ha='center', va='center', fontsize=9)
+    ax.annotate('', xy=(3.02, 2.25), xytext=(2.37, 2.25), arrowprops=dict(arrowstyle='->', color='#1f78b5', lw=1.5))
+    ax.annotate('', xy=(3.48, 2.4), xytext=(4.14, 2.7), arrowprops=dict(arrowstyle='->', color='#ff800d', lw=1.5))
+    ax.text(4.65, 2.25, '어느 로봇이 보든 같은 지도 칸의 기록에 더한다\n(r5가 보든 r2가 보든 "5행6열이 보였다")', fontsize=11, va='center',
+            clip_on=False)
+    ax.set_xlim(1.0, 4.6)
+    ax.set_ylim(1.5, 3.0)
+    ax.set_aspect('equal')
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.set_title('(가) 지도 칸: 장애물이 "어디" 있나 — 확정기는 이 칸 하나마다 따로 기록장을 만든다', fontsize=11, loc='left')
+    b = fig.add_subplot(gs[1])
+    for k in range(16):
+        b.add_patch(Rectangle((k + 0.05, 0), 0.9, 1, fc='#2ca02c', ec='#1b7a1b', alpha=0.85))
+        b.text(k + 0.5, 0.5, f'{k}', ha='center', va='center', color='white', fontsize=11, fontweight='bold')
+        b.text(k + 0.5, -0.18, f'{k * 0.2:.1f}초', ha='center', va='top', fontsize=8)
+    b.text(0.5, 1.12, '처음 본 순간', ha='center', fontsize=9)
+    b.annotate('', xy=(16, 1.45), xytext=(0, 1.45), arrowprops=dict(arrowstyle='<->', color='#1f78b5', lw=1.5))
+    b.text(8, 1.55, '창 = 시간 칸 16개 = 0.0초 ~ 3.0초 (T_wait 3초 ÷ 0.2 + 1)', ha='center', fontsize=10, color='#1f78b5')
+    b.text(16.3, 0.5, '← 시간 칸 하나 = 0.2초\n   = LiDAR 한 장 간격(5 Hz)\n   초록 = 그 0.2초 동안 어떤 로봇이든\n   5행6열을 3점 이상으로 봄', va='center',
+           fontsize=9)
+    b.set_xlim(-0.3, 21.5)
+    b.set_ylim(-0.6, 1.9)
+    b.axis('off')
+    b.set_title('(나) 시간 칸: 그 지도 칸이 "언제" 보였나 — "16칸 중 15칸"의 칸은 이것이다 (지도 칸이 아님)', fontsize=11, loc='left')
+    fig.suptitle('그림 34-35. 확정기의 칸은 두 종류다 — 지도 칸(어디) 하나마다 시간 칸(언제) 줄이 하나씩 붙는다', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, 'fig35_time_vs_map')
+
+
+def fig_confirm_slide():
+    """질문 정리 34.6.6-1: 미끄러지는 창을 한 칸씩 — 예: 3·7·8번 시간 칸이 빠짐(스캔 빠짐 등)"""
+    n, miss, last = 16, {3, 7, 8}, 24
+    checks = [14, 15, 19, 22, 23]
+    fig, axes = plt.subplots(len(checks) + 1, 1, figsize=(15, 10.5))
+    for ax, now in zip(axes, checks):
+        for k in range(last + 1):
+            if k > now:
+                ax.add_patch(Rectangle((k + 0.05, 0), 0.9, 1, fc='#f2f2f2', ec='#dddddd'))
+                continue
+            ok = k not in miss
+            ax.add_patch(Rectangle((k + 0.05, 0), 0.9, 1, fc='#2ca02c' if ok else 'white', ec='#1b7a1b' if ok else '#d62629', alpha=0.85))
+            ax.text(k + 0.5, 0.5, f'{k}' if ok else '×', ha='center', va='center', color='white' if ok else '#d62629', fontsize=10)
+        lo = now - n + 1
+        if lo < 0:
+            ax.add_patch(Rectangle((0, -0.12), now + 1, 1.24, fc='none', ec='#999999', lw=2, ls='--'))
+            msg = f'지금 {now}번({now * 0.2:.1f}초): 창이 아직 16칸이 안 됨({now + 1}칸) → 판단 안 함'
+            col = '#777777'
+        else:
+            hits = sum(1 for k in range(lo, now + 1) if k not in miss)
+            good = hits >= 0.9 * n - 1e-9
+            col = '#1f78b5' if good else '#d62629'
+            ax.add_patch(Rectangle((lo, -0.12), n, 1.24, fc='none', ec=col, lw=2.5))
+            msg = (f'지금 {now}번({now * 0.2:.1f}초): 창 = {lo}~{now}번, 보인 칸 {hits}/16 '
+                   + ('≥ 15 → 확정!' if good else '< 15 → 아직'))
+        ax.text(last + 1.4, 0.5, msg, va='center', fontsize=10, color=col)
+        ax.set_xlim(-0.3, last + 16)
+        ax.set_ylim(-0.3, 1.3)
+        ax.axis('off')
+    ax = axes[-1]
+    for k in range(8):
+        seen = k in (0, 1)
+        ax.add_patch(Rectangle((k + 0.05, 0), 0.9, 1, fc='#2ca02c' if seen else 'white', ec='#1b7a1b' if seen else '#d62629', alpha=0.85))
+        ax.text(k + 0.5, 0.5, f'{k}' if seen else '×', ha='center', va='center', color='white' if seen else '#d62629', fontsize=10)
+    ax.annotate('', xy=(7, 1.2), xytext=(2, 1.2), arrowprops=dict(arrowstyle='<->', color='#ff800d', lw=1.5))
+    ax.text(4.5, 1.3, '1초 넘게 한 번도 안 보임', ha='center', fontsize=9, color='#ff800d')
+    ax.text(last + 1.4, 0.5, '버림 예: 0·1번에만 보이고 그 뒤 1초 넘게 안 보임 → 버림(HOLD 풀림)', va='center', fontsize=10, color='#ff800d')
+    ax.set_xlim(-0.3, last + 16)
+    ax.set_ylim(-0.3, 1.6)
+    ax.axis('off')
+    fig.suptitle('그림 34-36. 미끄러지는 창을 한 칸씩 (T_wait 3초 = 시간 칸 16개, 15개 이상이면 확정). 예: 3·7·8번 시간 칸에 안 보임(×)\n'
+                 '창(네모)은 늘 "지금부터 거꾸로 16칸"이다. 새 칸이 오면 한 칸 오른쪽으로 미끄러지고, 맨 왼쪽(오래된) 칸이 빠진다', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    save(fig, 'fig36_confirm_slide')
+
+
 def fig_lidar_confirm():
     data = lidar_samples()
     fig, axes = plt.subplots(2, 1, figsize=(14, 6.4))
@@ -1692,4 +1883,8 @@ if __name__ == '__main__':
     fig_lidar_scan()
     fig_lidar_confirm()
     fig_lidar_push()
+    fig_success_checks()
+    fig_push_topdown()
+    fig_time_vs_map()
+    fig_confirm_slide()
     print('그림 저장:', HERE)
