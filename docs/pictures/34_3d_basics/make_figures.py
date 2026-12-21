@@ -1749,6 +1749,104 @@ def fig_confirm_slide():
     save(fig, 'fig36_confirm_slide')
 
 
+def fig_bin_number():
+    """질문 정리 34.6.6-2: 시간 칸 번호 = 반올림((스캔 시각 - 처음 본 시각) / 0.2) — 7-6 s2 실제 스캔으로"""
+    d = lidar_samples()['s2']
+    first = d['first'] if isinstance(d['first'], (int, float)) else d['sightings'][0][0]
+    sg = [(t - first, rb) for t, rb, _ in d['sightings'] if t - first < 2.15]
+    fig, ax = plt.subplots(figsize=(15, 5.6))
+    for k in range(11):
+        ax.axvspan(k * 0.2 - 0.1, k * 0.2 + 0.1, color='#2ca02c' if k % 2 == 0 else '#98df8a', alpha=0.18, lw=0)
+        ax.text(k * 0.2, 2.55, f'{k}번', ha='center', fontsize=11, fontweight='bold', color='#1b7a1b')
+        ax.text(k * 0.2, 2.33, f'{k * 0.2 - 0.1:.1f}~{k * 0.2 + 0.1:.1f}초', ha='center', fontsize=7.5, color='#555555')
+        ax.axvline(k * 0.2 - 0.1, color='#999999', lw=0.8, ls=':')
+    rows = {'robot_5': 1.5, 'robot_1': 0.6}
+    for name, y in rows.items():
+        ax.text(-0.13, y, name, ha='right', va='center', fontsize=11)
+    for dt, rb in sg:
+        y = rows.get(rb)
+        if y is None:
+            continue
+        k = round(dt / 0.2)
+        ax.scatter([dt], [y], s=60, c=CA if rb == 'robot_5' else CB, zorder=5)
+        ax.annotate(f'{dt:.3f}초\n÷0.2={dt / 0.2:.3f}\n→ {k}번', (dt, y), xytext=(0, -38 if rb == 'robot_5' else 14),
+                    textcoords='offset points', ha='center', fontsize=7, color='#333333')
+    dt1 = sg[1][0]
+    ax.annotate(f'예 ①: 두 번째 스캔은 0.2초가 아니라 {dt1:.3f}초 뒤에 왔다 → {dt1 / 0.2:.3f}\n'
+                f'반올림 → 1번(맞음).  내림이었다면 0번 → 1번 칸이 비어 "안 보임"으로 잘못 셈',
+                (dt1, 1.5), xytext=(0.32, 2.05), fontsize=9.5, color='#d62629',
+                arrowprops=dict(arrowstyle='->', color='#d62629'))
+    pair = [(dt, rb) for dt, rb in sg if 1.55 < dt < 1.65]
+    if len(pair) >= 2:
+        ax.annotate('예 ②: 두 로봇이 3 ms 차이로 봄 → 둘 다 8번 → 한 칸으로 셈', (pair[0][0], 0.6), xytext=(1.0, 0.1), fontsize=9.5,
+                    color='#1f78b5', arrowprops=dict(arrowstyle='->', color='#1f78b5'))
+    ax.set_xlim(-0.45, 2.12)
+    ax.set_ylim(-0.05, 2.75)
+    ax.set_yticks([])
+    ax.set_xlabel('처음 본 뒤 지난 시간 (초)  — 처음 본 순간 = 7-6 base s2 ours, 5행6열, robot_5의 2.197초 스캔')
+    ax.set_title('그림 34-37. 시간 칸 번호 = 반올림((스캔 시각 - 처음 본 시각) ÷ 0.2) — 칸 k는 "k×0.2초 앞뒤 0.1초" 구간 (7-6 실제 스캔)',
+                 fontsize=12, loc='left')
+    fig.tight_layout()
+    save(fig, 'fig37_bin_number')
+
+
+def fig_scan_drop():
+    """질문 정리 34.6.7-1: 스캔이 빠지는 원인 — Gazebo가 LiDAR 6개를 한 줄로 차례차례 갱신"""
+    gaps = json.loads((HERE / 'scan_drop_stats.json').read_text())
+    fig = plt.figure(figsize=(15, 9.5))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.25, 1], width_ratios=[1.5, 1])
+    ax = fig.add_subplot(gs[0, :])
+    step = 0.83
+    for k in range(6):
+        y = 5 - k
+        ax.text(-0.7, y, f'센서 순서 {k + 1}', ha='right', va='center', fontsize=10)
+        # 지난 번 갱신 시각
+        ax.scatter([k * step], [y], s=70, c='#2ca02c', zorder=5)
+        # 이번 검사 시각: 앞 센서들이 계산하는 동안 시간이 흐름(흔들림)
+        jitter = [0, 0.1, -0.15, -0.35, 0.2, -0.1][k]
+        tc = 200 + k * step + jitter
+        need = 200 + k * step
+        ok = tc >= need
+        ax.plot([k * step, k * step], [y, y], color='#2ca02c')
+        ax.scatter([tc - 200 + 6.5], [y], s=90, c='#2ca02c' if ok else '#d62629', marker='o' if ok else 'X', zorder=5)
+        ax.plot([need - 200 + 6.5, need - 200 + 6.5], [y - 0.3, y + 0.3], color='#555555', lw=1.5)
+        ax.text(13.6, y, (f'지난 갱신 뒤 {tc - k * step:.2f} ms ≥ 200 → 갱신' if ok else
+                          f'지난 갱신 뒤 {tc - k * step:.2f} ms < 200 → 이번 차례 건너뜀 → 0.4초 뒤에야 다음 스캔'),
+                va='center', fontsize=9.5, color='#2ca02c' if ok else '#d62629')
+    ax.axvline(5.9, color='#cccccc', lw=8)
+    ax.text(5.9, 5.75, '… 약 200 ms 쉼 …', ha='center', fontsize=9, color='#777777')
+    ax.set_xticks([0, step * 2, step * 5, 6.5, 6.5 + step * 2, 6.5 + step * 5])
+    ax.set_xticklabels(['0', f'{step * 2:.1f}', f'{step * 5:.1f}', '200', f'{200 + step * 2:.1f}', f'{200 + step * 5:.1f}'])
+    ax.set_xlim(-4.2, 24)
+    ax.set_ylim(-0.6, 6.1)
+    ax.set_yticks([])
+    ax.set_xlabel('시뮬레이션 시간 (ms) — 왼쪽: 지난 번 차례, 오른쪽: 다음 차례 (세로 막대 = 정확히 200 ms 지난 시각)')
+    ax.set_title('(가) Gazebo의 LiDAR 스레드 하나가 6개를 차례로 갱신한다. 그동안에도 물리 시간이 흘러 센서마다 약 0.8 ms씩 늦게 찍힌다.\n'
+                 '    다음 차례에 "200 ms 지났나?"를 볼 때 뒤 순서 센서는 흔들림 때문에 1 ms도 안 되게 모자랄 수 있다 → 한 주기 통째로 건너뜀',
+                 fontsize=10.5, loc='left')
+    b = fig.add_subplot(gs[1, 0])
+    ranks = gaps['rank_miss_pct']
+    b.bar(range(1, 7), ranks, color=['#2ca02c'] + ['#d62629'] * 5)
+    for k, v in enumerate(ranks):
+        b.text(k + 1, v + 0.1, f'{v:.2f}%', ha='center', fontsize=9)
+    b.set_xticks(range(1, 7))
+    b.set_xlabel('센서 순서 (스캔 시각이 이른 순, 실행마다)')
+    b.set_ylabel('빠진 스캔 비율')
+    b.set_title(f'(나) 7-6 {gaps["runs"]}개 실행: 순서 1번은 {gaps["runs"]}개 모두 0번 빠짐', fontsize=10.5, loc='left')
+    c = fig.add_subplot(gs[1, 1])
+    c.bar([0, 1], [gaps['rtf_nomiss'], gaps['rtf_miss']], color=['#2ca02c', '#d62629'], width=0.5)
+    for x, v, n in [(0, gaps['rtf_nomiss'], gaps['n_nomiss']), (1, gaps['rtf_miss'], gaps['n_miss'])]:
+        c.text(x, v + 0.01, f'{v:.3f}\n({n}개 실행)', ha='center', fontsize=9)
+    c.set_xticks([0, 1])
+    c.set_xticklabels(['빠짐 없는 실행', '빠짐 있는 실행'])
+    c.set_ylim(0, 1.15)
+    c.set_ylabel('실시간 비율 (RTF)')
+    c.set_title('(다) 컴퓨터가 바빠서가 아니다: RTF가 같다', fontsize=10.5, loc='left')
+    fig.suptitle('그림 34-38. 7-6에서 스캔이 빠진 원인 — 컴퓨터 과부하도 통신 손실도 아니고, Gazebo가 센서 6개를 한 줄로 차례차례 갱신하는 방식', fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    save(fig, 'fig38_scan_drop')
+
+
 def fig_lidar_confirm():
     data = lidar_samples()
     fig, axes = plt.subplots(2, 1, figsize=(14, 6.4))
@@ -1887,4 +1985,6 @@ if __name__ == '__main__':
     fig_push_topdown()
     fig_time_vs_map()
     fig_confirm_slide()
+    fig_bin_number()
+    fig_scan_drop()
     print('그림 저장:', HERE)
