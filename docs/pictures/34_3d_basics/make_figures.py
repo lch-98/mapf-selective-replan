@@ -1518,6 +1518,46 @@ def fig_lidar_scan():
     save(fig, 'fig30_lidar_scan')
 
 
+def fig_lidar_push():
+    """질문 정리 34.6.4-1: 점을 광선 방향으로 2 cm 더 밀어 칸을 정하는 이유 — 표면이 칸 경계에 있을 때"""
+    import random
+    rng = random.Random(7)
+    n, sigma, push = 48, 0.01, 0.02
+    noise = [rng.gauss(0, sigma) for _ in range(n)]
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.6))
+    cases = [(axes[0], 3.05, '(가) 우리 상자(0.4 m): 앞면이 칸 경계에서 5 cm 안쪽'),
+             (axes[1], 3.00, '(나) 칸을 꽉 채운 물체: 앞면이 칸 경계와 같은 자리')]
+    for ax, surf, title in cases:
+        ax.add_patch(Rectangle((2.75, 0), 0.25, 2.2, fc='#ffffff', ec='none'))
+        ax.add_patch(Rectangle((surf, 0.02), 3.35 - surf, 2.16, fc='#d9d9d9', ec='#555555', hatch='//', lw=1.2))
+        ax.axvline(3.0, color='#d62629', lw=2.2, ls='--')
+        ax.text(2.995, 2.27, '칸 경계 (x = 3.00)', color='#d62629', ha='right', fontsize=10)
+        ax.text(2.875, 2.08, '앞 칸 (빈 칸)', ha='center', fontsize=11)
+        ax.text(3.2, 2.08, '물체 칸', ha='center', fontsize=11, bbox=dict(fc='white', ec='none', pad=1))
+        ax.annotate('', xy=(2.95, 1.62), xytext=(2.76, 1.62), arrowprops=dict(arrowstyle='->', color='#ff800d', lw=2))
+        ax.text(2.765, 1.68, '광선 (왼쪽 로봇에서)', color='#ff800d', fontsize=9)
+        for band, (y0, lab, d) in enumerate([(1.15, '안 밀면', 0.0), (0.35, '2 cm 밀면', push)]):
+            xs = [surf + e + d for e in noise]
+            ys = [y0 + 0.5 * (k / (n - 1) - 0.5) for k in range(n)]
+            inside = [x >= 3.0 for x in xs]
+            ax.scatter([x for x, ok in zip(xs, inside) if ok], [y for y, ok in zip(ys, inside) if ok], s=16, c='#2ca02c', zorder=5)
+            ax.scatter([x for x, ok in zip(xs, inside) if not ok], [y for y, ok in zip(ys, inside) if not ok], s=26, c='#d62629',
+                       marker='x', zorder=5)
+            k = sum(inside)
+            ax.text(3.37, y0, f'{lab}:\n물체 칸 {k}점\n앞 칸 {n - k}점', va='center', fontsize=10,
+                    color='#2ca02c' if n - k < 3 else '#d62629')
+        ax.text(surf + 0.012, 0.06, f'앞면 x = {surf:.2f}', fontsize=9, color='#333333', bbox=dict(fc='white', ec='none', pad=1))
+        ax.set_xlim(2.75, 3.55)
+        ax.set_ylim(0, 2.4)
+        ax.set_yticks([])
+        ax.set_xlabel('x (m) — 광선 방향')
+        ax.set_title(title, fontsize=11, loc='left')
+    fig.suptitle('그림 34-32. 왜 2 cm 더 밀어 칸을 세나 — 점은 표면에 맞고, 잡음(1 cm) 때문에 앞뒤로 흩어진다 (점 48개, 초록 = 물체 칸, × = 앞 칸)',
+                 fontsize=12)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    save(fig, 'fig32_lidar_push')
+
+
 def fig_lidar_confirm():
     data = lidar_samples()
     fig, axes = plt.subplots(2, 1, figsize=(14, 6.4))
@@ -1651,4 +1691,5 @@ if __name__ == '__main__':
     fig_lidar_flow()
     fig_lidar_scan()
     fig_lidar_confirm()
+    fig_lidar_push()
     print('그림 저장:', HERE)
