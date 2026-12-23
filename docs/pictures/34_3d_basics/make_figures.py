@@ -2116,6 +2116,94 @@ def fig_scan_wait_example():
     save(fig, 'fig23_scan_wait_example')
 
 
+# ── 34.7 retime ──
+S2 = ROOT / 'ros2/results/7_6_lockstep/base/corridor10_r6_s2_ob1_ours'
+RC = ['#1f78b5', '#7a4fa3', '#e07b1a', '#4c9a4c', '#c23b4e', '#6b6b6b']
+
+
+def rc(c):
+    return f'{c[1]}행{c[0]}열'
+
+
+def s2_retime():
+    """7-6 lockstep s2 우리 방법: 옛 계획, 재계획 순간의 옛 번호, retime 결과, 약속 없이 그냥 붙인 것(로봇 번호 0~5)."""
+    r = json.loads((S2 / 'replan_0.json').read_text())
+    e = json.loads((S2 / 'executive.json').read_text())
+    sc = json.loads((ROOT / 'ros2/mapf_gazebo/scenarios/corridor10_r6_s2_ob1.json').read_text())
+    new = {int(k): [tuple(c[:2]) for c in p] for k, p in r['previous_paths'].items()}
+    old = {int(k): [tuple(c[:2]) for c in p] for k, p in sc['initial_plan'].items()}
+    at_old = {}
+    for a in e['action_log']:
+        if a['plan_epoch'] == 0:
+            i = int(a['robot'][-1]) - 1
+            at_old[i] = max(at_old.get(i, 0), a['plan_t'] + 1)
+    naive = {}
+    for i, p in new.items():
+        q = [p[0]]
+        for c in p[1:]:
+            if c != q[-1]:
+                q.append(c)
+        naive[i] = q
+    return dict(map=r['map'], obs=tuple(r['new_obstacles'][0]), old=old, at_old=at_old, new=new, naive=naive)
+
+
+def fig_retime_moment():
+    d = s2_retime()
+    fig, ax = plt.subplots(figsize=(7.6, 7.2))
+    for y, row in enumerate(d['map']):
+        for x, ch in enumerate(row):
+            ax.add_patch(Rectangle((x - .5, y - .5), 1, 1, fc='white' if ch == '.' else '#8c8c8c', ec='#dddddd', lw=.8))
+    ox, oy = d['obs']
+    ax.add_patch(Rectangle((ox - .4, oy - .4), .8, .8, fc='#c0392b', ec='black'))
+    ax.text(ox, oy, '장애물', color='white', ha='center', va='center', fontsize=9, weight='bold')
+    for i, p in d['new'].items():
+        x, y = p[0]
+        k = d['at_old'][i]
+        assert d['old'][i][k] == (x, y)  # 옛 계획의 k번 칸 = 지금 칸
+        ax.add_patch(Circle((x, y), .36, fc=RC[i], ec='black', zorder=3))
+        ax.text(x, y, f'R{i + 1}', color='white', ha='center', va='center', fontsize=11, weight='bold', zorder=4)
+        ax.text(x, y + .62, f'옛 {k}번', ha='center', va='center', fontsize=10, zorder=5,
+                color='#c23b4e' if k != 2 else 'black', weight='bold',
+                bbox=dict(fc='white', ec='#c23b4e' if k != 2 else '#999999', pad=1.5))
+    ax.set_xlim(-.5, 9.5)
+    ax.set_ylim(9.5, -.5)
+    ax.set_xticks(range(10))
+    ax.set_yticks(range(10))
+    ax.set_xlabel('열')
+    ax.set_ylabel('행')
+    ax.set_aspect('equal')
+    ax.set_title('재계획 순간(11.95초): 로봇마다 옛 계획의 몇 번째에 있나', fontsize=13)
+    save(fig, 'fig42_retime_moment')
+
+
+def fig_retime_table():
+    d = s2_retime()
+    order, hot, n = [0, 2, 4, 1], (5, 5), 14
+    fig, axes = plt.subplots(2, 1, figsize=(14, 6.6))
+    for ax, key, title in ((axes[0], 'naive', '(가) 순서를 무시하고 한 칸씩 붙이면 — 새 4번에 R1·R3·R5, 새 7번에 R5·R2가 같은 칸 = 충돌'),
+                           (axes[1], 'new', '(나) retime — 앞 로봇이 떠난 다음 스텝에 들어감: 5행5열을 R1 → R3 → R5 → R2 → R5 순서로 씀')):
+        at = {i: [d[key][i][min(t, len(d[key][i]) - 1)] for t in range(n)] for i in order}
+        for row, i in enumerate(order):
+            for t in range(n):
+                c = at[i][t]
+                wait = t > 0 and at[i][t - 1] == c
+                clash = any(j != i and at[j][t] == c for j in order)
+                fc = '#c0392b' if clash else '#ffe08a' if c == hot else '#eeeeee' if wait else 'white'
+                ax.add_patch(Rectangle((t, 3 - row), 1, 1, fc=fc, ec='#888888', lw=.8))
+                ax.text(t + .5, 3 - row + .5, ('충돌\n' if clash else '') + rc(c), ha='center', va='center', fontsize=8.5,
+                        color='white' if clash else '#999999' if wait and c != hot else 'black', weight='bold' if clash or c == hot else 'normal')
+            ax.text(-.15, 3 - row + .5, f'R{i + 1}', ha='right', va='center', fontsize=12, weight='bold', color=RC[i])
+        for t in range(n):
+            ax.text(t + .5, 4.18, str(t), ha='center', va='bottom', fontsize=10)
+        ax.text(-.15, 4.18, '새 번호', ha='right', va='bottom', fontsize=10)
+        ax.set_xlim(-1.1, n)
+        ax.set_ylim(-.05, 4.6)
+        ax.axis('off')
+        ax.set_title(title, fontsize=12.5, loc='left')
+    fig.text(.5, .02, '노랑 = 5행5열에 있음, 회색 = 제자리(기다림 또는 도착), 빨강 = 충돌. R4·R6은 5행5열을 안 지나가서 뺐다.', ha='center', fontsize=10.5)
+    save(fig, 'fig43_retime_table')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -2158,4 +2246,6 @@ if __name__ == '__main__':
     fig_rtf()
     fig_lockstep()
     fig_lockstep_easy()
+    fig_retime_moment()
+    fig_retime_table()
     print('그림 저장:', HERE)
