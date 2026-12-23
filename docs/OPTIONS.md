@@ -57,7 +57,7 @@ run_benchmark --order fixed-first --reachability --rescue path --tiers 2 --order
 | `--repeats N` | 지도·로봇 수마다 시나리오 수(기본 50) | |
 | `--threads N` | 동시에 돌릴 수. **시간을 잴 때는 1** | 20·23장 |
 | `--obstacle-mode path\|standing` | 장애물 장면: 길 중간 / 우회로에 서 있는 로봇 | 23장 |
-| `--blocking-obstacles N` | 장애물을 정확히 N개, **모두 누군가의 남은 길 위에** 놓는다(없으면 1~3개 중 하나만 확실히 막음). N만 바꾸면 로봇·시각은 같고 장애물은 앞의 것에 더해진다. CSV에 `obstacle_n,cut_off_n,full_bad,selective_bad` 열이 붙는다 | 35장(쓸 예정) |
+| `--blocking-obstacles N` | 장애물을 정확히 N개, **모두 누군가의 남은 길 위에** 놓는다(없으면 1~3개 중 하나만 확실히 막음). N만 바꾸면 로봇·시각은 같고 장애물은 앞의 것에 더해진다. CSV에 `obstacle_n,cut_off_n,full_bad,selective_bad` 열이 붙는다 | 35장 |
 | `--dump-failures DIR` | 안전망을 쓰거나 실패한 시나리오를 JSON으로 저장 | 30장 |
 
 ## 5. GUI 옵션 (`python/gui/app.py`)
