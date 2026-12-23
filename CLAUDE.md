@@ -59,7 +59,7 @@ python3 python/smoke_test.py
 ## 지금 위치 (2026-11-27)
 일정 1~6 완료(6번 나머지 6″은 9번 직전). **일정 7(ROS2 + Gazebo 3D)은 7-0~7-6 완료** — 설계·결과 `docs/31_3d_gazebo_design.md`(31.24 곧게 지나가기·비상 정지 v2,
 31.25 LiDAR 발견), 본 실험 `docs/32_3d_experiment_results.md`.
-- 3D 실험 설정(32.1): `run_batch --pass-through --robust-estop --detection lidar`(셋 다 스위치, 코드 기본값은 꺼짐). **앞으로 3D 실행은 `--lockstep`도 켠다**(사용자 결정 2026-12-22, 코드 기본값은 꺼짐, Gazebo 11.10.2에서 LiDAR 스캔 빠짐 0 — 34.6.7-4). 논문 3D 숫자는 lockstep 재실행인 32.8(`ros2/results/7_6_lockstep/`). 재계획 입력은 `replan_<n>.json`으로 남고
+- 3D 실험 설정(32.1): `run_batch --pass-through --robust-estop --detection lidar`(셋 다 스위치, 코드 기본값은 꺼짐). **앞으로 3D 실행은 `--lockstep`도 켠다**(사용자 결정 2026-12-22, 코드 기본값은 꺼짐, Gazebo 11.10.2에서 LiDAR 스캔 빠짐 0 — 34.6.7-4). **`--skip-unaffected --batch-obstacles`도 항상 둘 다 켠다**(사용자 결정 2026-12-24, 코드 기본값은 꺼짐, 두 방법 공통 — 아무도 안 밟는 장애물이면 안 멈춤 + 기다리던 장애물을 한 번에 재계획, 함께 켠 확인 34.7.11. 장애물 1개인 32.8 숫자에는 영향 없음). 논문 3D 숫자는 lockstep 재실행인 32.8(`ros2/results/7_6_lockstep/`). 재계획 입력은 `replan_<n>.json`으로 남고
   `check_replan_input`(2D와 같은지)·`same_input_compare`(같은 입력에서 두 방법)로 본다.
 - **다음(사용자 결정 2026-11-27)**: 먼저 7-0~7-6 구현을 단계별로 따라가며 이해·확인 → 7-6 결과 자세히 분석 → 그다음 결정. 결정할 것: 32.6 — 31.23 해석 3("바뀐 로봇은 적은데 가끔 끝나는 시간이 길다")을 논문에서 어떻게 다룰지(A 정직하게 맞바꿈 보고 추천 / B 우회 길이 상한 스위치 / C 비추천).
   그다음 시연 영상, 8번(실제 로봇 — 실험 바닥 크기 필요). **8번 시작 전: Ubuntu `~/.bashrc`의 `CYCLONEDDS_URI`(lo 전용) 줄을 주석 처리**(ros2/README.md "로봇이 안 뜰 때"). 이어받기 프롬프트: `docs/NEXT_SESSION_PROMPT.md`.

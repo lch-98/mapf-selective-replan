@@ -126,6 +126,7 @@ ros2 run mapf_gazebo add_obstacle corridor10_r6_s1 --cell 5 1 --spawn 0.0 --suff
 - `--lockstep`(launch `lockstep:=true`, 기본 꺼짐): Gazebo lockstep — 센서 갱신 주기를 정확히 지켜 LiDAR 스캔 빠짐을 막는다(docs/34 34.6.7-1). 꺼짐이면 gzserver 명령이 예전과 똑같다.
 - `--skip-unaffected`(기본 꺼짐): 확정된 장애물 칸을 지나갈 로봇이 없으면 멈추지 않고 벽으로만 적음, 두 방법 공통(docs/34 34.7.8). 시험 시나리오: `corridor10_r6_s2_free`, `corridor10_r6_s2_free_ob1`, 상자 3개 `corridor10_r6_s2_ob3`(34.7.9).
 - `--batch-obstacles`(기본 꺼짐): 재계획할 때 확정을 기다리던 장애물도 모두 함께 넣어 멈춤을 줄임, 두 방법 공통(docs/34 34.7.10).
+- **앞으로 3D 실행은 위 둘을 항상 함께 켠다**(12-24 결정, docs/34 34.7.11): `--pass-through --robust-estop --detection lidar --lockstep --skip-unaffected --batch-obstacles`. 함께 시험한 시나리오 `corridor10_r6_s2_free_ob2`.
 - RViz: 노란 반투명 상자 = LiDAR가 찾았지만 시나리오에 없는 칸(오탐). 결과: `results/7_3pt`, `7_4pt`, `7_5`, 해석: docs/31 31.24·31.25.
 
 ## 7-6 본 실험 (docs/32)
