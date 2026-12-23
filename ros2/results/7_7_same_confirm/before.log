@@ -1,0 +1,54 @@
+
+===== corridor10_r6_s2_ob3 [ours] =====
+[INFO] [1798034096.816859938] [mapf_executive]: 시나리오 corridor10_r6_s2_ob3: 로봇 6대, 동작 58개, 약속 37개, 장애물 3개, 재계획 방법 ours, 곧게 지나가기 켬
+[INFO] [1798034096.817002415] [mapf_executive]: 장애물 발견: lidar (d_detect 2.0 m, t_wait 3.0초)
+[INFO] [1798034096.883310915] [mapf_executive]: 실행 시작
+[INFO] [1798034098.902056945] [mapf_executive]: 장애물 0 생성: 5행 2열 (2.0초)
+[INFO] [1798034098.902185957] [mapf_executive]: 장애물 1 생성: 5행 6열 (2.0초)
+[INFO] [1798034098.902210974] [mapf_executive]: 장애물 2 생성: 1행 2열 (2.0초)
+[INFO] [1798034099.081511388] [mapf_executive]: 장애물 0 발견(LiDAR): robot_5, 5행 2열 (2.1초)
+[INFO] [1798034099.302870073] [mapf_executive]: 장애물 1 발견(LiDAR): robot_5, 5행 6열 (2.3초)
+[INFO] [1798034099.525552243] [mapf_executive]: 장애물 2 발견(LiDAR): robot_3, 1행 2열 (2.5초)
+[INFO] [1798034102.151137336] [mapf_executive]: 장애물 0 확정(LiDAR 16/16칸, 5.2초): 새 동작 멈추고 이동 중인 로봇을 기다림
+[INFO] [1798034108.989215839] [mapf_executive]: 재계획 완료(ours): 0.27 ms, 길이 바뀐 로봇 1대
+[INFO] [1798034109.039540108] [mapf_executive]: 장애물 2 확정(LiDAR 16/16칸, 11.9초): 새 동작 멈추고 이동 중인 로봇을 기다림
+[INFO] [1798034109.039633844] [mapf_executive]: 장애물 1 확정(LiDAR 16/16칸, 11.9초): 새 동작 멈추고 이동 중인 로봇을 기다림
+[INFO] [1798034109.039702834] [mapf_executive]: robot_1: 미리 보낸 동작 취소 요청(재계획 대기)
+[INFO] [1798034109.039729374] [mapf_executive]: robot_2: 미리 보낸 동작 취소 요청(재계획 대기)
+[INFO] [1798034109.039759911] [mapf_executive]: robot_3: 미리 보낸 동작 취소 요청(재계획 대기)
+[INFO] [1798034116.316024435] [mapf_executive]: 재계획 완료(ours): 0.14 ms, 길이 바뀐 로봇 2대
+[INFO] [1798034200.215948608] [rclcpp]: signal_handler(SIGINT/SIGTERM)
+[ros2run]: Process exited with failure 1
+Traceback (most recent call last):
+  File "/home/lee/mapf-selective-replan/ros2/install/mapf_gazebo/lib/mapf_gazebo/run_7_4", line 33, in <module>
+    sys.exit(load_entry_point('mapf-gazebo', 'console_scripts', 'run_7_4')())
+  File "/home/lee/mapf-selective-replan/ros2/build/mapf_gazebo/mapf_gazebo/runs/run_7_3.py", line 50, in main
+    subprocess.run(cmd)  # 끝 코드는 아래에서 executive.json으로 다시 판단
+  File "/usr/lib/python3.10/subprocess.py", line 505, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+  File "/usr/lib/python3.10/subprocess.py", line 1146, in communicate
+    self.wait()
+  File "/usr/lib/python3.10/subprocess.py", line 1209, in wait
+    return self._wait(timeout=timeout)
+  File "/usr/lib/python3.10/subprocess.py", line 1959, in _wait
+    (pid, sts) = self._try_wait(0)
+  File "/usr/lib/python3.10/subprocess.py", line 1917, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+KeyboardInterrupt
+Traceback (most recent call last):
+  File "/home/lee/mapf-selective-replan/ros2/install/mapf_gazebo/lib/mapf_gazebo/run_batch", line 33, in <module>
+    sys.exit(load_entry_point('mapf-gazebo', 'console_scripts', 'run_batch')())
+  File "/home/lee/mapf-selective-replan/ros2/build/mapf_gazebo/mapf_gazebo/runs/run_batch.py", line 71, in main
+    subprocess.run(['ros2', 'run', 'mapf_gazebo', 'run_7_4', '--scenario', scenario, '--method', method,
+  File "/usr/lib/python3.10/subprocess.py", line 505, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+  File "/usr/lib/python3.10/subprocess.py", line 1146, in communicate
+    self.wait()
+  File "/usr/lib/python3.10/subprocess.py", line 1209, in wait
+    return self._wait(timeout=timeout)
+  File "/usr/lib/python3.10/subprocess.py", line 1959, in _wait
+    (pid, sts) = self._try_wait(0)
+  File "/usr/lib/python3.10/subprocess.py", line 1917, in _try_wait
+    (pid, sts) = os.waitpid(self.pid, wait_flags)
+KeyboardInterrupt
+[ros2run]: Interrupt

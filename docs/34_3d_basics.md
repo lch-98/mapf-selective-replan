@@ -2631,6 +2631,9 @@ robot_5만 옛 6번이고 나머지는 옛 2번이다. 두 번호 중 하나로 
 | 5행 6열 | 12.0초 확정(같은 순간) → 재계획 | 19.2초 확정 → 재계획 |
 | 실행 | 로봇이 모두 도착했는데도 **안 끝남**(100초에 끊음) | 정상으로 끝남 |
 
+**다시 보기**: `ros2 launch mapf_gazebo replay.launch.py scenario:=corridor10_r6_s2_ob3`을 띄우고, 다른 터미널에서 `ros2 bag play ros2/results/7_7_same_confirm/<폴더>/corridor10_r6_s2_ob3_ours/bag`.
+폴더는 `before`(고치기 전, 옛 코드로 따로 녹화), `off`(고친 뒤), `on`(고친 뒤 + `--skip-unaffected`)이다. 녹화는 이 컴퓨터에만 있다.
+
 **고친 것.** 확정기([lidar_detect.cpp](../ros2/mapf_exec/src/lidar_detect.cpp) `ObstacleConfirmer::update`)가 확정을 **한 번에 하나만** 낸다. 나머지는 후보로 남아 차례를 기다린다. 버려지지 않는다.
 버그 수정이라 스위치 없이 늘 적용된다. 장애물이 하나면 달라지는 것이 없다. 7-6 s2(우리 방법)를 다시 돌리니 재계획 입력과 결과가 예전 기록과 **똑같았다**(73.5 → 73.4초).
 
