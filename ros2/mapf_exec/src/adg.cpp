@@ -129,4 +129,17 @@ bool Adg::finished() const {
     return true;
 }
 
+std::vector<int> Adg::robots_entering(GridCell c) const {
+    std::vector<int> out;
+    for (const auto& [robot, list] : by_robot_) {
+        for (int a : list) {
+            if (state_[a] != 2 && actions_[a].kind == AdgAction::Kind::kMove && actions_[a].to == c) {
+                out.push_back(robot);
+                break;
+            }
+        }
+    }
+    return out;
+}
+
 }  // namespace mapf_exec

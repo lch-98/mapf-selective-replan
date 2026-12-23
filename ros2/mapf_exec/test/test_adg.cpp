@@ -171,3 +171,31 @@ TEST(Adg, UnreleaseReturnsActionToNotYet) {
     EXPECT_EQ(g.releasable(), std::vector<int>{c1});
     EXPECT_THROW(g.unrelease(c0), std::logic_error);  // 끝난 동작은 취소 못 함
 }
+
+TEST(Adg, RobotsEnteringCountsOnlyMovesNotDone) {
+    // A: 0행 0열 → 1열 → 2열. B: 1행 1열에 있다가 A가 지나간 뒤 0행 1열로. C: 3행 0열에서 작업만 2스텝
+    Adg g({{0, {{0, 0}, {1, 0}, {2, 0}, {2, 0}}}, {1, {{1, 1}, {1, 1}, {1, 1}, {1, 0}}}, {2, {{0, 3}, {0, 3}, {0, 3}}}}, {{2, 2}});
+    const int a0 = g.robot_actions(0)[0], a1 = g.robot_actions(0)[1], b0 = g.robot_actions(1)[0];
+    EXPECT_EQ(g.robots_entering({1, 0}), (std::vector<int>{0, 1}));
+    EXPECT_TRUE(g.robots_entering({5, 5}).empty());  // 아무도 안 지나는 칸
+    EXPECT_TRUE(g.robots_entering({0, 0}).empty());  // 떠나기만 하는 출발 칸
+    EXPECT_TRUE(g.robots_entering({0, 3}).empty());  // 작업 동작은 들어가는 이동이 아님
+    g.release(a0);
+    EXPECT_EQ(g.robots_entering({1, 0}), (std::vector<int>{0, 1}));  // 들어가는 중도 센다
+    g.done(a0);
+    EXPECT_EQ(g.robots_entering({1, 0}), std::vector<int>{1});  // 이미 들어간 로봇은 안 셈
+    g.release(a1);
+    g.done(a1);
+    g.release(b0);
+    g.done(b0);
+    EXPECT_TRUE(g.robots_entering({1, 0}).empty());  // 모두 지나감
+}
+
+TEST(Adg, RobotsEnteringListsARobotOnce) {
+    // 같은 칸을 두 번 지나는 로봇도 한 번만, 첫 번째를 끝내도 두 번째가 남아 있으면 센다
+    Adg g({{4, {{0, 0}, {1, 0}, {0, 0}, {1, 0}}}}, {});
+    EXPECT_EQ(g.robots_entering({1, 0}), std::vector<int>{4});
+    g.release(g.robot_actions(4)[0]);
+    g.done(g.robot_actions(4)[0]);
+    EXPECT_EQ(g.robots_entering({1, 0}), std::vector<int>{4});
+}

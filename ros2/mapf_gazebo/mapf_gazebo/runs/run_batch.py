@@ -45,6 +45,8 @@ def main():
     ap.add_argument('--robust-estop', action='store_true', help='비상 정지 v2(31.24 보충) — launch robust_estop:=true')
     ap.add_argument('--lockstep', action='store_true',
                     help='Gazebo lockstep(34.6.7-1): LiDAR 스캔 빠짐 막기 — launch lockstep:=true')
+    ap.add_argument('--skip-unaffected', action='store_true',
+                    help='확정된 장애물 칸을 지나갈 로봇이 없으면 재계획하지 않음(docs/34 34.7.8) — run_7_4 --skip-unaffected')
     ap.add_argument('--detection', choices=['simulated', 'lidar'], default='simulated', help='장애물 발견(31.25)')
     a = ap.parse_args()
     os.makedirs(a.out_root, exist_ok=True)
@@ -68,7 +70,7 @@ def main():
                 print(f'\n===== {scenario} [{method}] =====', flush=True)
                 subprocess.run(['ros2', 'run', 'mapf_gazebo', 'run_7_4', '--scenario', scenario, '--method', method,
                                 '--out-dir', out] + a.extra.split() + (['--pass-through'] if a.pass_through else [])
-                               + ['--detection', a.detection])
+                               + (['--skip-unaffected'] if a.skip_unaffected else []) + ['--detection', a.detection])
             finally:
                 stop(proc)
     print('\n일괄 실행 끝, gzserver', '남아 있음!' if gz_running() else '없음')

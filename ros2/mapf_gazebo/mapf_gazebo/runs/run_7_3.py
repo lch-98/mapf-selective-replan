@@ -31,6 +31,8 @@ def main():
     ap.add_argument('--analyze-only', action='store_true', help='실행기는 안 돌리고 out-dir의 기록만 다시 분석')
     ap.add_argument('--pass-through', action='store_true', help='곧은 길은 칸마다 서지 않고 지나감(31.24)')
     ap.add_argument('--detection', choices=['simulated', 'lidar'], default='simulated', help='장애물 발견(31.25)')
+    ap.add_argument('--skip-unaffected', action='store_true',
+                    help='확정된 장애물 칸을 지나갈 로봇이 없으면 멈추지 않고 벽으로만 적음(docs/34 34.7.8)')
     a = ap.parse_args()
 
     path = scenario_io.resolve(a.scenario)
@@ -40,6 +42,8 @@ def main():
            '-p', f'scenario:={os.path.abspath(path)}', '-p', f'out_dir:={os.path.abspath(a.out_dir)}',
            '-p', f'method:={a.method}', '-p', f'd_detect:={a.d_detect}', '-p', f't_wait:={a.t_wait}',
            '-p', f'pass_through:={str(a.pass_through).lower()}', '-p', f'detection:={a.detection}']
+    if a.skip_unaffected:
+        cmd += ['-p', 'skip_unaffected:=true']
     if a.drop_cross_edges:
         cmd += ['-p', 'debug_drop_cross_edges:=true', '-p', 'total_timeout_s:=600.0']
     if not a.analyze_only:
@@ -70,7 +74,7 @@ def main():
         checks['오탐 확정 0 (LiDAR)'] = ex.get('phantoms_confirmed', 0) == 0
     if ex.get('obstacles'):
         checks['재계획 성공 + 새 계획 검사 통과'] = all(o.get('success', False) and o.get('plan_check_violations', 1) == 0
-                                                  for o in ex['obstacles'] if o.get('detect_s', -1) >= 0)
+                                                  for o in ex['obstacles'] if o.get('detect_s', -1) >= 0 and not o.get('skipped_unaffected'))
     moves = sum(1 for x in ex.get('action_log', []) if x['kind'] == 'MOVE')
     passed = sum(1 for x in ex.get('action_log', []) if x['kind'] == 'MOVE' and x.get('passed_through'))
     summary = {'scenario': sc['name'], 'method': a.method, 'drop_cross_edges': a.drop_cross_edges, 'checks': checks,
@@ -101,6 +105,10 @@ def main():
         c = o['cell']
         if o.get('detect_s', -1) < 0:
             print(f"  장애물 {c[1]}행 {c[0]}열: 생성 {o.get('spawn_s', -1):.1f}초, 아무도 발견 못 함(재계획 없음)")
+            continue
+        if o.get('skipped_unaffected'):
+            print(f"  장애물 {c[1]}행 {c[0]}열: 생성 {o['spawn_s']:.1f}초 → 발견 {o['detect_s']:.1f}초({o['detected_by']}) → 확정 "
+                  f"{o['confirm_s']:.1f}초 → 지나갈 로봇이 없어 멈추지 않고 벽으로만 적음")
             continue
         print(f"  장애물 {c[1]}행 {c[0]}열: 생성 {o['spawn_s']:.1f}초 → 발견 {o['detect_s']:.1f}초({o['detected_by']}) → 확정 "
               f"{o['confirm_s']:.1f}초 → 재계획 {o['replan_s']:.1f}초 [{o['method']}] 계산 {o['compute_ms']:.2f} ms, "

@@ -40,6 +40,7 @@ def rows_of(root):
             'escape': s['escape_samples'], 'overlap': s['body_overlap_samples'],
             'passed': f"{s.get('passed_moves', 0)}/{s.get('moves', 0)}", 'cancels': s.get('cancels', 0),
             't_wait': ex.get('t_wait'), 'd_detect': ex.get('d_detect'), 'detection': ex.get('detection', 'simulated'),
+            'skipped': sum(1 for x in ex.get('obstacles', []) if x.get('skipped_unaffected')),
         })
     return out
 

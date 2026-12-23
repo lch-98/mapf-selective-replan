@@ -93,6 +93,7 @@ struct Obstacle {
     GridCell cell{};
     double spawn_at_s{0.0};
     double spawned_s{-1.0}, detected_s{-1.0}, confirmed_s{-1.0}, replanned_s{-1.0};
+    double walled_s{-1.0};  // skip_unaffected: 아무도 안 밟아서 재계획 없이 벽으로만 적은 시각
     double sim_detect_s{-1.0}, first_detect_s{-1.0};  // 흉내 규칙의 발견 시각(비교용), 맨 처음 발견(버려졌다 다시 보여도 유지)
     std::string detected_by, sim_detected_by;
     bool spawn_requested{false};
@@ -147,6 +148,7 @@ public:
         d_detect_ = declare_parameter("d_detect", 2.0);
         t_wait_ = declare_parameter("t_wait", 3.0);
         pass_through_ = declare_parameter("pass_through", false);
+        skip_unaffected_ = declare_parameter("skip_unaffected", false);
         detection_ = declare_parameter("detection", std::string("simulated"));
         lidar_.d_detect = d_detect_;
         lidar_.min_points = declare_parameter("lidar_min_points", 3);
@@ -251,12 +253,12 @@ public:
 private:
     double rel_now() { return now().seconds() - t0_; }
 
-    // 재계획을 마친 장애물은 지도에서 막힌 칸('#')으로. include_current면 지금 재계획 중인 장애물도.
+    // 재계획을 마친(또는 벽으로만 적은) 장애물은 지도에서 막힌 칸('#')으로. include_current면 지금 재계획 중인 장애물도.
     std::vector<std::string> rows_with_obstacles(bool include_current) const {
         auto rows = rows_;
         for (std::size_t k = 0; k < obstacles_.size(); ++k) {
             const auto& o = obstacles_[k];
-            if (o.replanned_s >= 0 || (include_current && static_cast<int>(k) == replanning_)) rows[o.cell.y][o.cell.x] = '#';
+            if (o.replanned_s >= 0 || o.walled_s >= 0 || (include_current && static_cast<int>(k) == replanning_)) rows[o.cell.y][o.cell.x] = '#';
         }
         return rows;
     }
@@ -485,6 +487,7 @@ private:
             if (detection_ == "simulated" && o.detected_s >= 0 && o.confirmed_s < 0 && t >= o.detected_s + t_wait_ &&
                 replanning_ < 0) {
                 o.confirmed_s = t;
+                if (wall_only(k, t)) continue;
                 replanning_ = static_cast<int>(k);
                 RCLCPP_INFO(get_logger(), "장애물 %zu 확정(%.1f초): 새 동작 멈추고 이동 중인 로봇을 기다림", k, t);
             }
@@ -493,6 +496,26 @@ private:
             process_scans();
             lidar_events(t);
         }
+    }
+
+    // skip_unaffected(34.7.8): 확정된 칸에 남은 길로 들어가는 로봇이 없으면 멈추지 않고 벽으로만 적는다(나중 재계획이 피하도록).
+    // 우리 방법·전체 재계획이 갈라지기 전이라 두 방법에 똑같이 적용된다. true면 재계획하지 않는다.
+    bool wall_only(std::size_t k, double t) {
+        if (!skip_unaffected_) return false;
+        auto& o = obstacles_[k];
+        if (!adg_->robots_entering(o.cell).empty()) return false;
+        for (const auto& [id, r] : robots_) {
+            if (r.at == o.cell) return false;  // 로봇이 서 있는 칸(잘못 본 장애물 등)은 예전처럼 재계획에 맡김
+        }
+        o.walled_s = t;
+        o.event = {{"cell", {o.cell.x, o.cell.y}}, {"spawn_s", o.spawned_s}, {"detect_s", o.detected_s},
+                   {"detected_by", o.detected_by}, {"confirm_s", o.confirmed_s}, {"walled_s", t},
+                   {"detection", detection_}, {"sim_detect_s", o.sim_detect_s}, {"sim_detected_by", o.sim_detected_by},
+                   {"first_detect_s", o.first_detect_s}, {"drops", o.drops}, {"bins_seen", o.bins_seen},
+                   {"bins_total", o.bins_total}, {"phantom", o.phantom}, {"skipped_unaffected", true}};
+        RCLCPP_INFO(get_logger(), "장애물 %zu 확정(%.1f초): %d행 %d열을 지나갈 로봇이 없음 → 멈추지 않고 벽으로만 적음", k, t,
+                    o.cell.y, o.cell.x);
+        return true;
     }
 
     int find_obstacle(GridCell c, bool want_detected) const {
@@ -538,8 +561,9 @@ private:
                 RCLCPP_INFO(get_logger(), "장애물 %d 후보 버림: %d/%d칸만 보임 (%.1f초)", k, ev.bins_seen, ev.bins_total, t);
             } else {
                 o.confirmed_s = t;
-                replanning_ = k;
                 if (o.phantom) phantoms_confirmed_++;
+                if (wall_only(static_cast<std::size_t>(k), t)) continue;
+                replanning_ = k;
                 RCLCPP_INFO(get_logger(), "장애물 %d 확정(LiDAR %d/%d칸, %.1f초)%s: 새 동작 멈추고 이동 중인 로봇을 기다림", k,
                             ev.bins_seen, ev.bins_total, t, o.phantom ? " — 오탐!" : "");
                 confirmer_->set_hold_confirm(true);  // 한 번에 하나씩
@@ -990,7 +1014,7 @@ private:
         bool all_done = adg_->finished();
         for (auto& [id, r] : robots_) all_done = all_done && !r.legacy_seq;
         // 생성됐는데 아직 발견·재계획이 안 끝난 장애물이 있으면 기다림(발견 못 한 장애물은 기다리지 않음)
-        for (const auto& o : obstacles_) all_done = all_done && !(o.detected_s >= 0 && o.replanned_s < 0);
+        for (const auto& o : obstacles_) all_done = all_done && !(o.detected_s >= 0 && o.replanned_s < 0 && o.walled_s < 0);
         if (all_done) {
             stop(true);
         } else if (t > total_timeout_s_) {
@@ -1046,7 +1070,7 @@ private:
                     {"plan_makespan_steps", initial_plan_steps_}, {"plan_makespan_s_at_dt_nom", initial_plan_steps_ * dt_nom_},
                     {"contacts", contacts}, {"contact_examples", contact_examples_}, {"estops", estops},
                     {"order_mismatches", mismatches}, {"replans", replans_}, {"obstacles", obs}, {"d_detect", d_detect_},
-                    {"t_wait", t_wait_}, {"pass_through", pass_through_}, {"late_cancels", late_cancels_},
+                    {"t_wait", t_wait_}, {"pass_through", pass_through_}, {"skip_unaffected", skip_unaffected_}, {"late_cancels", late_cancels_},
                     {"detection", detection_}, {"phantoms_confirmed", phantoms_confirmed_}, {"held_cell_hits", held_cell_hits_},
                     {"late_scans", late_scans_}, {"phantom_detections", phantom_detections_},
                     {"cross_edges", adg_->num_cross_edges()}, {"robots", robots},
@@ -1063,7 +1087,7 @@ private:
     double t0_{0}, last_log_t_{-1.0}, last_tick_{0.0};
     int height_{0}, initial_plan_steps_{0}, replanning_{-1}, replans_{0}, plan_epoch_{0};
     long marker_tick_{0};
-    bool drop_{false}, started_{false}, finished_{false}, ok_{false}, pass_through_{false};
+    bool drop_{false}, started_{false}, finished_{false}, ok_{false}, pass_through_{false}, skip_unaffected_{false};
     int late_cancels_{0}, phantoms_confirmed_{0};
     long held_cell_hits_{0}, late_scans_{0}, phantom_detections_{0};
     std::deque<std::pair<Robot*, sensor_msgs::msg::LaserScan::ConstSharedPtr>> pending_scans_;

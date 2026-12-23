@@ -55,6 +55,9 @@ public:
     bool released(int a) const { return state_[a] >= 1; }
     bool is_done(int a) const { return state_[a] == 2; }
     bool finished() const;
+    // 아직 안 끝난 이동(하는 중·미리 내준 것 포함)으로 칸 c에 들어가는 로봇 번호들(작은 번호부터, 한 번씩).
+    // 이미 지나간 로봇은 안 센다. 비어 있으면 c에 장애물이 생겨도 아무 길도 안 막힌다(docs/34 34.7.8).
+    std::vector<int> robots_entering(GridCell c) const;
 
 private:
     std::vector<AdgAction> actions_;
