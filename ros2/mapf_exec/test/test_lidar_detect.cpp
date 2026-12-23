@@ -230,6 +230,28 @@ TEST(ObstacleConfirmer, OnlyOneConfirmationPerUpdate) {
     EXPECT_EQ(got, (std::vector<GridCell>{{0, 0}, {3, 1}, {5, 2}}));  // 빠짐없이 한 번씩
 }
 
+// 재계획 한 번에 함께 넣기(34.7.10): 준비가 끝난 칸만 모두, 미루는 중이어도, 한 번씩만 나온다
+TEST(ObstacleConfirmer, TakeReadyReturnsAllReadyOnceEvenWhenHeld) {
+    ObstacleConfirmer c(0.4);  // 3칸
+    for (int k = 0; k < 3; ++k) c.observe(0.2 * k, {{0, 0}, {3, 1}}, "a");
+    c.set_hold_confirm(true);
+    EXPECT_TRUE(c.take_ready(0.4).empty());  // 발견을 아직 안 알림
+    c.observe(0.4, {{5, 2}}, "b");            // 막 발견된 칸(아직 지켜보는 중)
+    EXPECT_EQ(c.update(0.4).size(), 3u);      // 발견 셋
+    auto ev = c.take_ready(0.5);
+    ASSERT_EQ(ev.size(), 2u);
+    EXPECT_EQ(ev[0].kind, Kind::kConfirmed);
+    EXPECT_EQ(ev[0].cell, (GridCell{0, 0}));
+    EXPECT_EQ(ev[1].cell, (GridCell{3, 1}));
+    EXPECT_EQ(ev[1].bins_seen, 3);
+    EXPECT_EQ(ev[1].by, "a");
+    EXPECT_FALSE(c.is_candidate({0, 0}));
+    EXPECT_TRUE(c.is_candidate({5, 2}));  // 덜 지켜본 칸은 그대로 남음
+    EXPECT_TRUE(c.take_ready(0.5).empty());
+    c.set_hold_confirm(false);
+    EXPECT_TRUE(c.update(0.5).empty());   // 이미 꺼낸 칸이 다시 확정되지 않음
+}
+
 // 실제로 겪은 오탐(31.25): 선반 모서리 바로 위 옆면에 비스듬히 닿은 점들. 선반(1행 1열: x 0.5~1.0, y 0.5~1.0)의 오른쪽 면 x = 1.0을
 // 1행 2열(1.25, 0.75)에서 북쪽을 보는 로봇이 왼쪽 아래(약 128°)로 봄 → 닿는 점이 모서리(1.0, 0.5)에서 0~3 cm 위.
 // "광선 방향으로 5 cm 밀어 선반 안이면 버림"으로는 모서리를 지나 2행 1열(빈칸)로 빠졌다.

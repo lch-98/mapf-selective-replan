@@ -33,6 +33,8 @@ def main():
     ap.add_argument('--detection', choices=['simulated', 'lidar'], default='simulated', help='장애물 발견(31.25)')
     ap.add_argument('--skip-unaffected', action='store_true',
                     help='확정된 장애물 칸을 지나갈 로봇이 없으면 멈추지 않고 벽으로만 적음(docs/34 34.7.8)')
+    ap.add_argument('--batch-obstacles', action='store_true',
+                    help='재계획할 때 확정을 기다리던 장애물도 모두 함께 넣음(docs/34 34.7.10)')
     a = ap.parse_args()
 
     path = scenario_io.resolve(a.scenario)
@@ -44,6 +46,8 @@ def main():
            '-p', f'pass_through:={str(a.pass_through).lower()}', '-p', f'detection:={a.detection}']
     if a.skip_unaffected:
         cmd += ['-p', 'skip_unaffected:=true']
+    if a.batch_obstacles:
+        cmd += ['-p', 'batch_obstacles:=true']
     if a.drop_cross_edges:
         cmd += ['-p', 'debug_drop_cross_edges:=true', '-p', 'total_timeout_s:=600.0']
     if not a.analyze_only:
@@ -113,7 +117,8 @@ def main():
         print(f"  장애물 {c[1]}행 {c[0]}열: 생성 {o['spawn_s']:.1f}초 → 발견 {o['detect_s']:.1f}초({o['detected_by']}) → 확정 "
               f"{o['confirm_s']:.1f}초 → 재계획 {o['replan_s']:.1f}초 [{o['method']}] 계산 {o['compute_ms']:.2f} ms, "
               f"{'성공' if o['success'] else '실패'}, 길이 바뀐 로봇 {len(o.get('changed_robots', []))}대 {o.get('changed_robots', [])}"
-              + (f", Tier {o['escalation_tier']}, 다시 계획 {o['replanned_ids']}, 구조 {o['rescued_ids']}" if 'escalation_tier' in o else ''))
+              + (f", Tier {o['escalation_tier']}, 다시 계획 {o['replanned_ids']}, 구조 {o['rescued_ids']}" if 'escalation_tier' in o else '')
+              + (" (한 재계획에 함께 넣음)" if 'batched_with' in o else ''))
     if ex.get('detection') == 'lidar':
         for o in ex.get('obstacles', []):
             c = o['cell']

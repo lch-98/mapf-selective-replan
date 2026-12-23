@@ -149,6 +149,7 @@ public:
         t_wait_ = declare_parameter("t_wait", 3.0);
         pass_through_ = declare_parameter("pass_through", false);
         skip_unaffected_ = declare_parameter("skip_unaffected", false);
+        batch_obstacles_ = declare_parameter("batch_obstacles", false);
         detection_ = declare_parameter("detection", std::string("simulated"));
         lidar_.d_detect = d_detect_;
         lidar_.min_points = declare_parameter("lidar_min_points", 3);
@@ -253,12 +254,15 @@ public:
 private:
     double rel_now() { return now().seconds() - t0_; }
 
+    // 지금 재계획에 들어가는 장애물인가: 확정된 하나 + batch_obstacles로 함께 넣는 것들
+    bool in_this_replan(int k) const { return k == replanning_ || std::find(batch_.begin(), batch_.end(), k) != batch_.end(); }
+
     // 재계획을 마친(또는 벽으로만 적은) 장애물은 지도에서 막힌 칸('#')으로. include_current면 지금 재계획 중인 장애물도.
     std::vector<std::string> rows_with_obstacles(bool include_current) const {
         auto rows = rows_;
         for (std::size_t k = 0; k < obstacles_.size(); ++k) {
             const auto& o = obstacles_[k];
-            if (o.replanned_s >= 0 || o.walled_s >= 0 || (include_current && static_cast<int>(k) == replanning_)) rows[o.cell.y][o.cell.x] = '#';
+            if (o.replanned_s >= 0 || o.walled_s >= 0 || (include_current && in_this_replan(static_cast<int>(k)))) rows[o.cell.y][o.cell.x] = '#';
         }
         return rows;
     }
@@ -579,10 +583,56 @@ private:
         return false;
     }
 
+    // batch_obstacles(34.7.10): 재계획하는 순간 이미 확정 준비가 끝난(확정을 기다리던) 장애물을 모두 이번 재계획에 넣는다.
+    void collect_batch(double t) {
+        batch_.clear();
+        if (!batch_obstacles_) return;
+        if (detection_ == "lidar") {
+            for (const auto& ev : confirmer_->take_ready(t)) {
+                const int k = find_obstacle(ev.cell, true);
+                if (k < 0) continue;
+                obstacles_[k].bins_seen = ev.bins_seen;
+                obstacles_[k].bins_total = ev.bins_total;
+                batch_.push_back(k);
+            }
+        } else {
+            for (std::size_t k = 0; k < obstacles_.size(); ++k) {
+                const auto& o = obstacles_[k];
+                if (o.detected_s >= 0 && o.confirmed_s < 0 && t >= o.detected_s + t_wait_) batch_.push_back(static_cast<int>(k));
+            }
+        }
+        for (int k : batch_) {
+            auto& o = obstacles_[k];
+            o.confirmed_s = t;
+            if (o.phantom) phantoms_confirmed_++;
+            RCLCPP_INFO(get_logger(), "장애물 %d 확정(%.1f초): 이번 재계획에 함께 넣음(%d행 %d열)%s", k, t, o.cell.y, o.cell.x,
+                        o.phantom ? " — 오탐!" : "");
+        }
+    }
+
+    static json detect_info(const Obstacle& o) {
+        return {{"cell", {o.cell.x, o.cell.y}}, {"spawn_s", o.spawned_s}, {"detect_s", o.detected_s},
+                {"detected_by", o.detected_by}, {"confirm_s", o.confirmed_s}, {"sim_detect_s", o.sim_detect_s},
+                {"sim_detected_by", o.sim_detected_by}, {"first_detect_s", o.first_detect_s}, {"drops", o.drops},
+                {"bins_seen", o.bins_seen}, {"bins_total", o.bins_total}, {"phantom", o.phantom}};
+    }
+
+    // 함께 넣은 장애물의 기록 = 이번 재계획의 기록 + 자기 발견·확정 정보
+    void copy_event_to_batch() {
+        const Obstacle& main = obstacles_[replanning_];
+        for (int k : batch_) {
+            auto& b = obstacles_[k];
+            b.event = main.event;
+            b.event.update(detect_info(b));
+            b.event["batched_with"] = {main.cell.x, main.cell.y};
+        }
+    }
+
     // ── 재계획 ──
     void do_replan() {
-        auto& o = obstacles_[replanning_];
         const double t = rel_now();
+        collect_batch(t);
+        auto& o = obstacles_[replanning_];
         // ① 지금 모습: 칸, 하는 중인 작업의 남은 스텝(초 → 스텝은 Δt_nom으로, 올림)
         std::map<int, GridCell> current;
         std::map<int, int> inflight;
@@ -611,7 +661,8 @@ private:
                 schedule[id] = {arrive, arrive};  // 남은 작업 없음: 도착 전 = 이동, 도착 후 = 주차
             }
         }
-        const std::vector<mapf::Cell> new_obs{{o.cell.x, o.cell.y}};
+        std::vector<mapf::Cell> new_obs{{o.cell.x, o.cell.y}};
+        for (int k : batch_) new_obs.push_back({obstacles_[k].cell.x, obstacles_[k].cell.y});
         mapf::ReplanConfig cfg;  // 우리 방법(CLAUDE.md): 고정 먼저, 도달 확인, 길 위 로봇 구조, Tier 2, 안전망 ② 3번
         cfg.order = mapf::ReplanOrder::kFixedFirst;
         cfg.check_reachability = true;
@@ -645,6 +696,7 @@ private:
                    {"bins_total", o.bins_total}, {"phantom", o.phantom},
                    {"method", method_}, {"compute_ms", ms}, {"success", static_cast<bool>(new_paths)}};
         o.event.update(info);
+        copy_event_to_batch();
         {  // ②~④ 입력·출력 저장(31.6): 같은 입력을 2D 파이썬(mapf_py)으로 다시 돌려 같은 결과인지 확인(check_replan_input)
             json in_agents = json::array(), in_prev = json::object(), in_sched = json::object(), out_paths = json::object();
             for (const auto& a : agents) {
@@ -656,6 +708,8 @@ private:
                 for (const auto& c : p) q.push_back({c.x, c.y, c.t});
                 in_prev[std::to_string(id)] = q;
             }
+            json in_obs = json::array();
+            for (const auto& c : new_obs) in_obs.push_back({c.x, c.y});
             for (const auto& [id, w] : schedule) in_sched[std::to_string(id)] = {w.start, w.end};
             if (new_paths) {
                 for (const auto& [id, p] : *new_paths) {
@@ -666,7 +720,7 @@ private:
             }
             const json dump = {{"format", "mapf_replan_input_v1"}, {"method", method_}, {"map", rows_with_obstacles(false)},
                                {"agents", in_agents}, {"previous_paths", in_prev}, {"previous_schedule", in_sched},
-                               {"new_obstacles", {{o.cell.x, o.cell.y}}}, {"current_time", 0},
+                               {"new_obstacles", in_obs}, {"current_time", 0},
                                {"config", {{"order", "fixed_first"}, {"check_reachability", true},
                                            {"rescue_selection", "shortest_path_conflicts"}, {"max_escalation_tiers", 2},
                                            {"order_restarts", 3}}},
@@ -691,6 +745,7 @@ private:
         }
         o.event["changed_robots"] = changed;
         o.event["plan_check_violations"] = v.size();
+        copy_event_to_batch();
         if (!v.empty()) {
             for (const auto& x : v) RCLCPP_ERROR(get_logger(), "새 계획 검사 실패: %s", x.describe().c_str());
             abort_reason_ = "새 계획 검사 실패";
@@ -714,8 +769,11 @@ private:
         int steps = 0;
         for (const auto& [id, p] : np) steps = std::max(steps, static_cast<int>(p.size()) - 1);
         o.event["new_plan_steps"] = steps;
+        copy_event_to_batch();
         set_plan(np, service, start);
         o.replanned_s = t;
+        for (int k : batch_) obstacles_[k].replanned_s = t;
+        batch_.clear();
         replanning_ = -1;
         replans_++;
         char buf[64];
@@ -1070,7 +1128,7 @@ private:
                     {"plan_makespan_steps", initial_plan_steps_}, {"plan_makespan_s_at_dt_nom", initial_plan_steps_ * dt_nom_},
                     {"contacts", contacts}, {"contact_examples", contact_examples_}, {"estops", estops},
                     {"order_mismatches", mismatches}, {"replans", replans_}, {"obstacles", obs}, {"d_detect", d_detect_},
-                    {"t_wait", t_wait_}, {"pass_through", pass_through_}, {"skip_unaffected", skip_unaffected_}, {"late_cancels", late_cancels_},
+                    {"t_wait", t_wait_}, {"pass_through", pass_through_}, {"skip_unaffected", skip_unaffected_}, {"batch_obstacles", batch_obstacles_}, {"late_cancels", late_cancels_},
                     {"detection", detection_}, {"phantoms_confirmed", phantoms_confirmed_}, {"held_cell_hits", held_cell_hits_},
                     {"late_scans", late_scans_}, {"phantom_detections", phantom_detections_},
                     {"cross_edges", adg_->num_cross_edges()}, {"robots", robots},
@@ -1087,7 +1145,8 @@ private:
     double t0_{0}, last_log_t_{-1.0}, last_tick_{0.0};
     int height_{0}, initial_plan_steps_{0}, replanning_{-1}, replans_{0}, plan_epoch_{0};
     long marker_tick_{0};
-    bool drop_{false}, started_{false}, finished_{false}, ok_{false}, pass_through_{false}, skip_unaffected_{false};
+    bool drop_{false}, started_{false}, finished_{false}, ok_{false}, pass_through_{false}, skip_unaffected_{false}, batch_obstacles_{false};
+    std::vector<int> batch_;  // 이번 재계획에 함께 넣는 장애물(확정된 하나 replanning_ 말고)
     int late_cancels_{0}, phantoms_confirmed_{0};
     long held_cell_hits_{0}, late_scans_{0}, phantom_detections_{0};
     std::deque<std::pair<Robot*, sensor_msgs::msg::LaserScan::ConstSharedPtr>> pending_scans_;

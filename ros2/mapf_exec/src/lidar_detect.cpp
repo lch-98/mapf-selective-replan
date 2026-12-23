@@ -102,4 +102,18 @@ std::vector<ObstacleConfirmer::Event> ObstacleConfirmer::update(double t) {
     return out;
 }
 
+std::vector<ObstacleConfirmer::Event> ObstacleConfirmer::take_ready(double t) {
+    std::vector<Event> out;
+    for (auto it = cand_.begin(); it != cand_.end();) {
+        const Cand& c = it->second;
+        if (!c.ready || !c.announced) {  // 발견을 아직 안 알린 칸은 다음 update에서(받는 쪽이 모르는 칸을 확정하지 않게)
+            ++it;
+            continue;
+        }
+        out.push_back({Event::Kind::kConfirmed, {it->first.first, it->first.second}, t, c.first, c.by, c.seen_in_window, c.window});
+        it = cand_.erase(it);
+    }
+    return out;
+}
+
 }  // namespace mapf_exec
