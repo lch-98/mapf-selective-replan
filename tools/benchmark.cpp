@@ -58,6 +58,11 @@ using namespace mapf::bench;
 namespace {
 
 struct ScenarioResult {
+    // --blocking-obstacles(35장)를 켰을 때만 CSV에 나온다
+    int obstacle_n{0};       // 장애물 수
+    int cut_off_n{0};        // 장애물 때문에 아예 길이 없는 로봇 수(count_cut_off)
+    int full_bad{-1};        // 결과 검산(count_bad). 0이어야 함, 실패면 -1
+    int selective_bad{-1};
     bool plan_ok{false};
     bool full_replan_ok{false};
     bool selective_replan_ok{false};
@@ -504,6 +509,54 @@ double elapsed_ms(std::chrono::steady_clock::time_point start) {
     return std::chrono::duration<double, std::milli>(end - start).count();
 }
 
+// --blocking-obstacles N(35장): 길을 막는 장애물을 정확히 N개로 만든다. 첫 장애물(누군가의 바로 다음 칸)은 위에서 고른 것을 쓰고,
+// 나머지 N-1개는 "지금 이후 누군가가 지나갈 칸" 중에서 고른다. N만 바꿔 돌리면 로봇 배치·시각·첫 장애물이 같고 장애물이
+// 포함 관계(1개 ⊂ 3개 ⊂ 5개 ⊂ 10개)가 되도록 (1) 고르는 데 별도 난수를 쓰고 (2) 후보가 모자라 버리는 조건을 N과 상관없이 똑같이 둔다.
+// 후보가 모자라면 빈 목록(시나리오를 다시 뽑음).
+constexpr int kNestedObstacles = 10;
+std::vector<Cell> add_blocking_obstacles(const std::vector<Agent>& agents, const PlanResult& initial, Cell first,
+                                         int current_time, int count, std::mt19937& extra_rng) {
+    std::vector<Cell> candidates;
+    for (const Agent& agent : agents) {  // agents 순서로 훑어 표준 라이브러리와 상관없이 같은 순서가 되게
+        for (const SpaceTimeCell& c : initial.at(agent.id)) {
+            const Cell here{c.x, c.y};
+            if (c.t <= current_time || here == first) continue;
+            bool bad = std::find(candidates.begin(), candidates.end(), here) != candidates.end();
+            for (const Agent& other : agents) bad = bad || other.goal == here || other.start == here;
+            if (bad || someone_stands_on(initial, here, current_time)) continue;
+            candidates.push_back(here);
+        }
+    }
+    const int need = std::max(kNestedObstacles, count) - 1;
+    if (static_cast<int>(candidates.size()) < need) return {};
+    std::vector<Cell> obstacles{first};
+    for (int i = 0; i < need; ++i) {  // 앞에서부터 하나씩 뽑기(부분 섞기) — 항상 need개를 뽑아 순서를 고정하고 앞의 count-1개만 쓴다
+        const size_t left = candidates.size() - static_cast<size_t>(i);
+        std::swap(candidates[static_cast<size_t>(i)], candidates[static_cast<size_t>(i) + extra_rng() % left]);
+        if (i < count - 1) obstacles.push_back(candidates[static_cast<size_t>(i)]);
+    }
+    return obstacles;
+}
+
+// 다른 로봇이 하나도 없어도 목적지에 못 가는 로봇 수(장애물이 길을 끊음). 이런 로봇이 있으면 어떤 방법으로도 풀 수 없다.
+int count_cut_off(const Map& map, const std::vector<Agent>& agents, const PlanResult& initial,
+                  const std::vector<Cell>& obstacles, int current_time) {
+    Map blocked = map;
+    for (const Cell& c : obstacles) blocked.set_obstacle(c.x, c.y);
+    int n = 0;
+    for (const Agent& agent : agents) {
+        if (bfs_route(blocked, position_at(initial.at(agent.id), current_time), agent.goal, Cell{-1, -1}).empty()) ++n;
+    }
+    return n;
+}
+
+// 결과 검산: 로봇끼리 충돌 수 + 지금 이후 장애물 칸을 밟는 로봇 수. 0이어야 한다.
+int count_bad(const std::vector<Agent>& agents, const PlanResult& paths, const std::vector<Cell>& obstacles, int current_time) {
+    int n = count_conflicts(paths);
+    for (const Agent& agent : agents) n += PrioritizedPlanner::path_hits_obstacle(paths.at(agent.id), obstacles, current_time) ? 1 : 0;
+    return n;
+}
+
 // initial의 agents 중 적어도 한 명이, current_time 이후 시점에 obstacles와
 // 실제로 겹치는지 확인한다. PrioritizedPlanner::path_hits_obstacle을 그대로 쓴다 —
 // replan()이 "영향받는 로봇"을 판별할 때 쓰는 바로 그 함수이므로, 여기서
@@ -572,6 +625,7 @@ ScenarioResult run_one_scenario(const Map& map, const std::vector<Agent>& agents
             result.full_replan_changed = count_changed(initial, *full, current_time);
             result.full_replan_away = count_away(agents, *full, current_time);
             result.full_replan_delayed = count_delayed(initial, *full);
+            result.full_bad = count_bad(agents, *full, obstacles, current_time);
         }
     }
 
@@ -598,6 +652,7 @@ ScenarioResult run_one_scenario(const Map& map, const std::vector<Agent>& agents
             result.selective_rescued = static_cast<int>(selective->rescued_ids.size());
             result.selective_events = selective->event_times.empty() ? 1 : static_cast<int>(selective->event_times.size());
             result.order_restart = selective->order_restart;
+            result.selective_bad = count_bad(agents, selective->paths, obstacles, current_time);
         }
     }
 
@@ -667,6 +722,7 @@ ScenarioResult find_solvable_scenario_and_run(const Map& map, int num_agents, st
                                               const AStarConfig& astar_config,
                                               std::mt19937& service_rng, int service_lo,
                                               int service_hi, ObstacleMode obstacle_mode,
+                                              int blocking_obstacles, std::mt19937& extra_rng,
                                               const std::string& dump_name) {
     constexpr int kMaxAttempts = 200;
 
@@ -706,6 +762,10 @@ ScenarioResult find_solvable_scenario_and_run(const Map& map, int num_agents, st
             make_obstacles_that_actually_block(map, free_cells, agents, *initial, rng, &current_time,
                                                obstacle_mode);
 
+        if (blocking_obstacles > 0 && !obstacles.empty()) {
+            obstacles = add_blocking_obstacles(agents, *initial, obstacles.front(), current_time, blocking_obstacles, extra_rng);
+        }
+
         // 장애물이 실제로 누군가의 기존 경로를 막는지 직접 검증한다 —
         // make_obstacles_that_actually_block이 "경로 중간 칸"에서 골랐다는
         // 사실에만 의존하지 않고, replan()이 실제로 쓰는 판별 함수로 다시
@@ -726,6 +786,8 @@ ScenarioResult find_solvable_scenario_and_run(const Map& map, int num_agents, st
 
         ScenarioResult result =
             run_one_scenario(map, agents, *initial, obstacles, current_time, replan_config, astar_config);
+        result.obstacle_n = static_cast<int>(obstacles.size());
+        if (blocking_obstacles > 0) result.cut_off_n = count_cut_off(map, agents, *initial, obstacles, current_time);
         result.plan_attempts = attempt;
         result.plan_failures = plan_failures;
         result.obstacle_retries = obstacle_retries;
@@ -757,6 +819,7 @@ struct Task {
     int service_hi{0};
     AStarConfig astar_config;    // 재계획 엔진의 A* 설정(--tie-break). 처음 계획에는 안 쓴다.
     ObstacleMode obstacle_mode{ObstacleMode::kPath};  // --obstacle-mode(23장)
+    int blocking_obstacles{0};   // --blocking-obstacles(35장). 0이면 끔(예전처럼 1~3개, 하나만 확실히 막음)
 };
 
 // 작업 하나를 처리해서 CSV 한 줄(개행 포함)을 문자열로 만들어 돌려준다.
@@ -769,11 +832,14 @@ std::string run_task(const Task& task) {
     // 작업 시간 전용 RNG. 같은 task 씨앗에서 만들지만 rng와 다른 흐름이다(21장 21.2).
     std::seed_seq service_seed{task.seed, 1u};
     std::mt19937 service_rng(service_seed);
+    std::seed_seq extra_seed{task.seed, 2u};  // 길을 막는 장애물을 더 고르는 난수(35장)
+    std::mt19937 extra_rng(extra_seed);
     ScenarioResult r = find_solvable_scenario_and_run(*task.map, task.num_agents, rng,
                                                       task.replan_config, task.astar_config,
                                                       service_rng,
                                                       task.service_lo, task.service_hi,
                                                       task.obstacle_mode,
+                                                      task.blocking_obstacles, extra_rng,
                                                       std::string(task.map_name) + "_" +
                                                           std::to_string(task.num_agents) + "_" +
                                                           std::to_string(task.trial));
@@ -788,7 +854,11 @@ std::string run_task(const Task& task) {
         << "," << r.selective_yielded << "," << r.full_replan_away << "," << r.selective_away << ","
         << r.current_time << "," << r.working_at_t << "," << r.full_replan_delayed << ","
         << r.selective_delayed << "," << r.selective_rescued << "," << r.moving_at_t << "," << r.plan_failures << ","
-        << r.obstacle_retries << "," << r.affected_n << "," << r.hit_offset_max << "," << r.selective_events << "," << r.order_restart << "\n";
+        << r.obstacle_retries << "," << r.affected_n << "," << r.hit_offset_max << "," << r.selective_events << "," << r.order_restart;
+    if (task.blocking_obstacles > 0) {
+        out << "," << r.obstacle_n << "," << r.cut_off_n << "," << r.full_bad << "," << r.selective_bad;
+    }
+    out << "\n";
     return out.str();
 }
 
@@ -831,6 +901,8 @@ int main(int argc, char** argv) {
     AStarConfig astar_config;
     // --threads N : 동시에 돌릴 스레드 수(23장). 기본은 CPU 수. 시간을 깨끗하게 잴 때 1.
     // --obstacle-mode M : path(기본, 지금까지와 같음) | standing(우회로에 서 있는 로봇이 있는 장면, 23장)
+    // --blocking-obstacles N : 길을 막는 장애물을 정확히 N개(35장). 없으면 예전과 같음(1~3개, 하나만 확실히 막음).
+    int blocking_obstacles = 0;
     unsigned int requested_threads = 0;
     ObstacleMode obstacle_mode = ObstacleMode::kPath;
     ReplanConfig replan_config;
@@ -888,6 +960,12 @@ int main(int argc, char** argv) {
                 std::cerr << "--obstacle-mode must be path or standing\n";
                 return 1;
             }
+        } else if (arg == "--blocking-obstacles" && i + 1 < argc) {
+            blocking_obstacles = std::atoi(argv[++i]);
+            if (blocking_obstacles < 1) {
+                std::cerr << "--blocking-obstacles must be >= 1\n";
+                return 1;
+            }
         } else if (arg == "--tie-break" && i + 1 < argc) {
             std::string value = argv[++i];
             if (value == "larger-g") {
@@ -925,7 +1003,7 @@ int main(int argc, char** argv) {
             }
         } else {
             std::cerr << "usage: run_benchmark [--large | --huge] [--agents a,b,c] [--max-timestep N] [--repeats N] [--tiers K] "
-                         "[--order priority|fixed-first] [--reachability] [--rescue blocked|path] [--yield] [--yield-min-delay N] [--service LO HI] [--tie-break larger-g|smaller-g|random:SEED] [--threads N] [--obstacle-mode path|standing] [--affected-window W] [--dump-failures DIR] [--order-restarts N] [--restart-seed S]\n";
+                         "[--order priority|fixed-first] [--reachability] [--rescue blocked|path] [--yield] [--yield-min-delay N] [--service LO HI] [--tie-break larger-g|smaller-g|random:SEED] [--threads N] [--obstacle-mode path|standing] [--blocking-obstacles N] [--affected-window W] [--dump-failures DIR] [--order-restarts N] [--restart-seed S]\n";
             return 1;
         }
     }
@@ -970,7 +1048,7 @@ int main(int argc, char** argv) {
                 uint32_t seed = kBaseSeed + static_cast<uint32_t>(tasks.size());
                 tasks.push_back(
                     Task{&named_map.map, named_map.name, num_agents, trial, seed, replan_config,
-                         service_lo, service_hi, astar_config, obstacle_mode});
+                         service_lo, service_hi, astar_config, obstacle_mode, blocking_obstacles});
             }
         }
     }
@@ -1007,7 +1085,9 @@ int main(int argc, char** argv) {
                  "full_replan_soc,full_replan_changed,selective_replan_soc,"
                  "selective_replan_changed,selective_replanned,selective_conflicts,selective_yielded,full_replan_away,selective_away,"
                  "current_time,working_at_t,full_replan_delayed,selective_delayed,selective_rescued,moving_at_t,"
-                 "plan_failures,obstacle_retries,affected_n,hit_offset_max,selective_events,order_restart\n";
+                 "plan_failures,obstacle_retries,affected_n,hit_offset_max,selective_events,order_restart";
+    if (blocking_obstacles > 0) std::cout << ",obstacle_n,cut_off_n,full_bad,selective_bad";
+    std::cout << "\n";
     for (const std::string& line : results) std::cout << line;
 
     return 0;
