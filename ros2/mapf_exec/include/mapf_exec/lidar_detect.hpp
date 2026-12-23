@@ -63,6 +63,7 @@ public:
         int bins_seen{0}, bins_total{0};  // 확정: 확정한 창, 버림: 마지막으로 본 순간까지의 창
     };
     // t까지의 사건(새 발견은 observe 때 쌓였다가 여기서 나옴). 확정·버림된 칸은 후보에서 빠진다.
+    // 확정은 한 번에 하나만 낸다: 받는 쪽이 하나를 처리(재계획)하기 시작하면 set_hold_confirm으로 나머지를 미룰 수 있게(34.7.9).
     std::vector<Event> update(double t);
     // 확정을 미룸(예: 다른 장애물 재계획 중) — 후보로 계속 둠. 기본은 미루지 않음.
     void set_hold_confirm(bool h) { hold_confirm_ = h; }

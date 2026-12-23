@@ -78,6 +78,7 @@ void ObstacleConfirmer::observe(double t, const std::vector<GridCell>& seen, con
 
 std::vector<ObstacleConfirmer::Event> ObstacleConfirmer::update(double t) {
     std::vector<Event> out;
+    bool confirmed = false;  // 한 번에 하나만 확정(34.7.9). 나머지는 후보로 남아 다음 update에서
     for (auto it = cand_.begin(); it != cand_.end();) {
         Cand& c = it->second;
         const GridCell g{it->first.first, it->first.second};
@@ -85,7 +86,8 @@ std::vector<ObstacleConfirmer::Event> ObstacleConfirmer::update(double t) {
             out.push_back({Event::Kind::kDetected, g, c.first, c.first, c.by, 0, 0});
             c.announced = true;
         }
-        if (c.ready && !hold_confirm_) {
+        if (c.ready && !hold_confirm_ && !confirmed) {
+            confirmed = true;
             out.push_back({Event::Kind::kConfirmed, g, t, c.first, c.by, c.seen_in_window, c.window});
             it = cand_.erase(it);
             continue;

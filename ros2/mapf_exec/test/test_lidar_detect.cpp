@@ -204,6 +204,32 @@ TEST(ObstacleConfirmer, HoldConfirmKeepsCandidate) {
     EXPECT_EQ(ev[0].kind, Kind::kConfirmed);
 }
 
+// 여러 칸이 동시에 확정 준비가 되어도 한 번에 하나만 나오고, 나머지는 버려지지 않고 차례로 나온다(docs/34 34.7.9).
+// 한꺼번에 내면 실행기가 마지막 하나만 재계획하고 나머지는 영영 처리되지 않았다.
+TEST(ObstacleConfirmer, OnlyOneConfirmationPerUpdate) {
+    ObstacleConfirmer c(0.4);  // 3칸
+    for (int k = 0; k < 3; ++k) c.observe(0.2 * k, {{0, 0}, {3, 1}, {5, 2}}, "a");
+    c.set_hold_confirm(true);
+    EXPECT_EQ(c.update(0.4).size(), 3u);  // 발견은 셋 다 바로
+    c.set_hold_confirm(false);
+    std::vector<GridCell> got;
+    auto first = c.update(0.45);
+    ASSERT_EQ(first.size(), 1u);
+    EXPECT_EQ(first[0].kind, Kind::kConfirmed);
+    got.push_back(first[0].cell);
+    c.set_hold_confirm(true);  // 첫 장애물 재계획 중
+    EXPECT_TRUE(c.update(5.0).empty());
+    c.set_hold_confirm(false);
+    for (double t : {5.05, 5.1}) {
+        auto ev = c.update(t);
+        ASSERT_EQ(ev.size(), 1u) << t;
+        EXPECT_EQ(ev[0].kind, Kind::kConfirmed);
+        got.push_back(ev[0].cell);
+    }
+    EXPECT_TRUE(c.update(5.15).empty());
+    EXPECT_EQ(got, (std::vector<GridCell>{{0, 0}, {3, 1}, {5, 2}}));  // 빠짐없이 한 번씩
+}
+
 // 실제로 겪은 오탐(31.25): 선반 모서리 바로 위 옆면에 비스듬히 닿은 점들. 선반(1행 1열: x 0.5~1.0, y 0.5~1.0)의 오른쪽 면 x = 1.0을
 // 1행 2열(1.25, 0.75)에서 북쪽을 보는 로봇이 왼쪽 아래(약 128°)로 봄 → 닿는 점이 모서리(1.0, 0.5)에서 0~3 cm 위.
 // "광선 방향으로 5 cm 밀어 선반 안이면 버림"으로는 모서리를 지나 2행 1열(빈칸)로 빠졌다.
