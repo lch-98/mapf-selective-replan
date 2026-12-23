@@ -2204,6 +2204,113 @@ def fig_retime_table():
     save(fig, 'fig43_retime_table')
 
 
+# ── 34.8 안전 세 겹과 비상 정지 ──
+EST_MAX, EST_FRONT, EST_MARGIN, LIDAR_BACK = .25, .089, .10, .032  # cell_follower 파라미터, LiDAR는 회전 중심 뒤 0.032 m
+
+
+def estop_limit(rem, v2=True):
+    return min(EST_MAX, max(0., rem) + EST_FRONT + EST_MARGIN) if v2 else EST_MAX
+
+
+def fig_safety_layers():
+    body = [
+        node('a', '(가) 계획 안전\n같은 칸·같은 번호 없음, 맞바꾸기 없음,\n선반·장애물 칸 안 밟음', C_DATA),
+        node('b', '(나) 순서 안전 — ADG\n한 칸은 한 번에 한 로봇만 가짐', C_EXEC),
+        node('c', '(다) 몸 안전 — 돌고-가기\n몸이 가진 칸 밖으로 안 나감', C_ROS),
+        node('ok', '몸끼리 닿을 수 없음', C_OK),
+        node('d', '마지막 방어선: 비상 정지\n정면 LiDAR에 무언가 있으면 섬\n(발동 = 앞의 무언가가 뚫림 → 실패로 셈)', C_BAD),
+        node('ca', '확인: check_plan()\n재계획마다, 어기면 실행 안 함', 'white', style='dashed'),
+        node('cb', '확인: 칸 사용 순서 = 계획\n(order_mismatches)', 'white', style='dashed'),
+        node('cc', '확인: 칸 이탈 0, 몸 겹침 0, 접촉 0\n(analyze_run, Gazebo 센서)', 'white', style='dashed'),
+        node('cd', '확인: 비상 정지 0', 'white', style='dashed'),
+        edge('a', 'b'), edge('b', 'c'), edge('c', 'ok', '셋 다 맞으면'), edge('c', 'd', '하나라도 틀리면', color='#c0392b'),
+        edge('a', 'ca', style='dashed', arrowhead='none'), edge('b', 'cb', style='dashed', arrowhead='none'),
+        edge('c', 'cc', style='dashed', arrowhead='none'), edge('d', 'cd', style='dashed', arrowhead='none'),
+        '{rank=same; a; ca} {rank=same; b; cb} {rank=same; c; cc} {rank=same; d; cd}',
+    ]
+    dot('fig44_safety_layers', '\n'.join(body))
+
+
+def _estop_scene(ax, rem, title, wall):
+    """로봇이 동쪽(오른쪽)을 보고 감. 목표 칸 중심 = x 0. wall: 벽 앞면 x(없으면 None)."""
+    from matplotlib.patches import Wedge
+    x = -rem
+    lx = x - LIDAR_BACK
+    for cx in (-.5, 0):
+        ax.add_patch(Rectangle((cx - .25, -.25), .5, .5, fc='white', ec='#bbbbbb', lw=1))
+    if wall is not None:
+        ax.add_patch(Rectangle((wall, -.25), .1, .5, fc='#8c8c8c', ec='black'))
+        ax.text(wall + .05, 0, '벽', ha='center', va='center', color='white', fontsize=11, weight='bold')
+    ax.add_patch(Wedge((lx, 0), EST_MAX, -30, 30, fc='#f8c9c9', ec='#c0392b', lw=1.5, ls='--', alpha=.6, zorder=2))
+    ax.add_patch(Wedge((lx, 0), estop_limit(rem), -30, 30, fc='#8fd19e', ec='#2e7d32', lw=1.8, alpha=.75, zorder=3))
+    ax.add_patch(Rectangle((lx - .089, -.069), .178, .138, fc='#cfe3fb', ec='#1f78b5', lw=1.5, zorder=4))
+    ax.plot([lx], [0], 'o', color='black', ms=6, zorder=6)
+    ax.plot([0], [0], '+', color='#ff800d', ms=16, mew=2.5, zorder=6)
+    ax.text(0, -.215, '목표 칸 중심(+)', ha='center', fontsize=9.5, color='#c25e00', zorder=7)
+    ax.set_xlim(-.78, .4)
+    ax.set_ylim(-.3, .3)
+    ax.set_aspect('equal')
+    ax.axis('off')
+    ax.set_title(title, fontsize=11.5)
+
+
+def fig_estop_limit():
+    fig = plt.figure(figsize=(13.5, 8.6))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.25])
+    _estop_scene(fig.add_subplot(gs[0, 0]), .30, '(가) 아직 30 cm 남음: 두 규칙이 같음(0.25 m)', .25)
+    ax = fig.add_subplot(gs[0, 1])
+    _estop_scene(ax, .006, '(나) 0.6 cm 남음: v1은 0.25 m(빨강), v2는 0.195 m(초록)', .25)
+    ax.plot([-.006 - LIDAR_BACK + .248], [.012], '*', color='#c0392b', ms=15, zorder=8)
+    ax.annotate('잡음으로 짧게 나온 점\n0.248 m', (-.006 - LIDAR_BACK + .248, .02), (.02, .235), fontsize=9.5, color='#c0392b', ha='center', zorder=9,
+                arrowprops=dict(arrowstyle='->', color='#c0392b'))
+    ax = fig.add_subplot(gs[1, :])
+    r = [i / 1000 for i in range(0, 201)]
+    ax.plot([v * 100 for v in r], [EST_MAX + LIDAR_BACK + v for v in r], color='#555555', lw=2.5, label='LiDAR에서 앞 벽까지 실제 거리 = 0.282 + 남은 거리')
+    ax.plot([v * 100 for v in r], [EST_MAX for _ in r], '--', color='#c0392b', lw=2.2, label='v1 기준: 늘 0.25 m')
+    ax.plot([v * 100 for v in r], [estop_limit(v) for v in r], color='#2e7d32', lw=3, label='v2 기준: min(0.25, 남은 거리 + 0.089 + 0.10)')
+    ax.plot([.6], [.248], '*', color='#c0392b', ms=17, zorder=5)
+    ax.annotate('실제로 겪은 점(0.6 cm 남음, 0.248 m)\nv1: 기준 아래 → 거짓 정지 / v2: 기준 위 → 통과', (.6, .248), (6.6, .195), fontsize=11,
+                arrowprops=dict(arrowstyle='->', color='#c0392b'), color='#c0392b')
+    ax.annotate('', (.06, .25), (.06, .282), arrowprops=dict(arrowstyle='<->', color='black'))
+    ax.text(.25, .268, 'v1 여유 3.2 cm', fontsize=10, va='center')
+    ax.annotate('', (6.1, .25), (6.1, .343), arrowprops=dict(arrowstyle='<->', color='black'))
+    ax.text(6.3, .295, 'v2 여유 9.3 cm\n(6.1 cm보다 가까우면 늘 9.3 cm)', fontsize=10, va='center')
+    ax.set_xlim(0, 20)
+    ax.set_ylim(.17, .5)
+    ax.set_xlabel('목표 칸 중심까지 남은 거리 (cm)')
+    ax.set_ylabel('LiDAR에서 잰 거리 (m)')
+    ax.grid(alpha=.3)
+    ax.legend(loc='upper left', fontsize=11)
+    ax.set_title('(다) 벽 앞 칸으로 들어갈 때: 선 아래에 점이 찍히면 섬', fontsize=12)
+    fig.tight_layout()
+    save(fig, 'fig45_estop_limit')
+
+
+def fig_estop_budget():
+    v, scan, tick, acc = .22, .2, .05, 1.0
+    parts = [('스캔이 묵은 시간\n최대 0.2초', v * scan, '#ffb74d'), ('follower 주기\n최대 0.05초', v * tick, '#fff176'),
+             ('바퀴가 줄어드는 거리\n0.22² ÷ (2 × 1.0)', v * v / (2 * acc), '#ff8a65')]
+    gap = EST_MAX - EST_FRONT
+    left = gap - sum(p[1] for p in parts)
+    fig, ax = plt.subplots(figsize=(12, 3.4))
+    x = 0
+    for k, (name, d, c) in enumerate(parts + [('남는 여유', left, '#a5d6a7')]):
+        ax.barh(0, d * 100, left=x * 100, color=c, ec='black', height=.55)
+        ax.text((x + d / 2) * 100, 0, f'{d * 100:.1f}', ha='center', va='center', fontsize=12, weight='bold')
+        up = k % 2 == 0
+        ax.annotate(name, ((x + d / 2) * 100, .28 if up else -.28), ((x + d / 2) * 100, .62 if up else -.62), ha='center',
+                    va='bottom' if up else 'top', fontsize=10.5, arrowprops=dict(arrowstyle='-', color='#777777'))
+        x += d
+    ax.set_xlim(0, gap * 100)
+    ax.set_ylim(-1.25, 1.25)
+    ax.set_yticks([])
+    ax.set_xlabel('기준에 막 걸린 순간의 몸 앞면(0)에서 앞으로 (cm). 오른쪽 끝 16.1 cm = 서 있는 물체')
+    for sp in ('top', 'left', 'right'):
+        ax.spines[sp].set_visible(False)
+    ax.set_title(f'가장 빠른 로봇(0.22 m/s), 최악의 경우: 16.1 cm 중 {(gap - left) * 100:.1f} cm를 더 가고 {left * 100:.1f} cm 남기고 섬', fontsize=12.5)
+    save(fig, 'fig46_estop_budget')
+
+
 if __name__ == '__main__':
     fig_toy_map()
     fig_plan_to_adg()
@@ -2249,3 +2356,6 @@ if __name__ == '__main__':
     fig_retime_moment()
     fig_retime_table()
     print('그림 저장:', HERE)
+    fig_safety_layers()
+    fig_estop_limit()
+    fig_estop_budget()
